@@ -1,0 +1,19 @@
+[data-hermit-accent-preview]:empty {
+  display: none;
+}
+/* Keep the Markdown example available while the interactive preview is unavailable. */
+.accent-options > [data-hermit-accent-preview]:not(:empty) + .code-block {
+  display: none;
+}
+.swatch-dot {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.swatch-dot .icon {
+  font-size: 12px;
+  color: var(--page);
+}

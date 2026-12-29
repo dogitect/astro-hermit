@@ -1,0 +1,75 @@
+site_name: Astro Hermit
+site_description: Build and maintain a reading-first documentation site with Astro.
+site_author: Leon Xia
+site_url: https://dogitect.github.io
+base: /
+copyright: © 2026 Leon Xia
+# Optional content licence, independent of the theme's licence.
+# licence:
+#   label: Reuse with attribution
+#   url: https://example.org/terms/
+last_updated: true
+
+theme:
+  logo: layers
+  favicon: layers
+  language: en-GB
+  font:
+    text: Inter
+    code: IBM Plex Mono
+  accent: blue
+
+nav:
+  - label: Getting started
+    items:
+      - index.md
+      - getting-started/why-hermit.md
+      - getting-started/quick-start.md
+      - getting-started/writing-documentation.md
+  - label: Setup
+    items:
+      - setup/installation.md
+      - setup/configuration.md
+      - setup/organising-your-files.md
+      - setup/deployment.md
+  - label: Reference
+    items:
+      - reference/admonitions.md
+      - reference/annotations.md
+      - reference/buttons.md
+      - reference/code-blocks.md
+      - reference/content-tabs.md
+      - reference/data-tables.md
+      - reference/diagrams.md
+      - reference/footnotes.md
+      - reference/formatting.md
+      - reference/grids.md
+      - reference/icons-emojis.md
+      - reference/images.md
+      - reference/lists.md
+      - reference/math.md
+      - reference/tooltips.md
+  - label: Community
+    collapsed: true
+    items:
+      - community/contributing.md
+      - community/report-a-bug.md
+      - community/feedback-and-discussions.md
+      - community/releases-and-licence.md
+      - community/acknowledgements.md
+
+search: true
+repo_url: https://github.com/dogitect/astro-hermit
+glossary:
+  DNS: Domain Name System
+  TOC: Table of contents
+
+redirects:
+  /getting-started/architecture/: /community/contributing/
+  /setup/development-and-build/: /community/contributing/
+  /reference/writing-great-documentation/: /getting-started/writing-documentation/
+  /reference/writing-markdown/: /getting-started/writing-documentation/
+  /reference/typography-and-structure/: /getting-started/writing-documentation/
+  /reference/code-and-technical-content/: /reference/code-blocks/
+  /reference/configuration-reference/: /setup/configuration/
+  /community/licence-and-releases/: /community/releases-and-licence/

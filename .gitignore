@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.vite/
+.env
+.env.*
+.DS_Store
+output/playwright/
+!/theme/lib/

@@ -1,0 +1,312 @@
+.prose {
+  margin-block-start: 16px;
+  color: var(--body);
+  font-size: 1rem;
+  line-height: 1.6875;
+  overflow-wrap: anywhere;
+}
+
+.prose > p:first-child {
+  font-size: 1.0625rem;
+  line-height: 1.75rem;
+}
+
+.prose > * + *,
+.prose :where(li, blockquote, dd, .tab-panel, .content-card, .annotation) > * + * {
+  margin-block-start: 14px;
+}
+
+.prose :is(h2, h3, h4, h5, h6) {
+  margin-block-start: 24px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.prose h2 {
+  margin-block-start: 40px;
+  font-size: 1.625rem;
+  line-height: 2.25rem;
+  letter-spacing: -0.62px;
+}
+
+.prose h3 {
+  margin-block-start: 32px;
+  font-size: 1.3125rem;
+  line-height: 1.875rem;
+  letter-spacing: -0.4px;
+}
+
+.prose h4 {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.2px;
+}
+
+.prose h5 {
+  font-size: 1rem;
+  line-height: 1.625rem;
+}
+
+.prose h6 {
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.prose a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.prose strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prose a strong {
+  color: inherit;
+}
+
+.prose :where(ol, ul) {
+  padding-inline-start: 1.5rem;
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li {
+  padding-inline-start: 6px;
+}
+
+.prose li + li,
+.prose li > :is(ol, ul) {
+  margin-block-start: 8px;
+}
+
+.prose .task-list-item {
+  list-style: none;
+}
+
+.prose .task-list-item > input {
+  margin-inline: -1.5rem 0.35rem;
+  accent-color: var(--accent);
+}
+
+.prose blockquote {
+  border-inline-start: 3px solid var(--edge);
+  padding: 4px 20px;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.75rem;
+}
+
+.prose hr {
+  margin-block: 24px;
+  border-color: var(--line);
+}
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.prose figcaption {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.prose .notice {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  border-radius: 8px;
+  padding: 16px 18px;
+  --notice-bg: var(--note-bg);
+  --notice-color: var(--note);
+  background: var(--notice-bg);
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+}
+
+.prose .notice > .icon {
+  margin-top: 1px;
+  font-size: 19px;
+  color: var(--notice-color);
+}
+
+.prose .notice-title {
+  font-weight: 600;
+  line-height: 1.375rem;
+  color: var(--notice-color);
+}
+
+.prose .notice > div > * + * {
+  margin-block-start: 8px;
+}
+
+.prose .notice > div > .notice-title + * {
+  margin-block-start: 4px;
+}
+
+.prose .table-scroll,
+.prose .code-block {
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.prose .table-scroll,
+.prose pre {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.prose table {
+  width: 100%;
+  background: var(--page);
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+}
+
+.prose :is(td, th) {
+  min-width: 8rem;
+  padding: 12px 16px;
+  vertical-align: top;
+}
+
+.prose th {
+  color: var(--ink);
+  background: var(--wash);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.prose th:not([align]) {
+  text-align: start;
+}
+
+.prose td {
+  border-block-start: 1px solid var(--line);
+}
+
+.prose td:first-child {
+  font-weight: 500;
+}
+
+.prose code,
+.prose pre {
+  font-family: var(--mono);
+}
+
+.prose :not(pre) > code {
+  border-radius: 4px;
+  background: var(--wash);
+  padding: 0.125em 0.375em;
+  font-size: 0.8125rem;
+  line-height: 1.3125rem;
+  box-decoration-break: clone;
+}
+
+.prose .code-block {
+  overflow: clip;
+  background: var(--wash);
+}
+
+.prose .code-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  font-weight: 500;
+}
+
+.prose .code-toolbar > .icon {
+  font-size: 16px;
+}
+
+.prose .code-title {
+  flex: 1;
+}
+
+.prose .code-language {
+  color: var(--quiet);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
+.prose .code-copy:not([hidden]) {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 6px;
+  min-width: 82px;
+  min-height: 32px;
+  padding-inline: 6px;
+}
+
+.prose .code-copy .icon {
+  font-size: 15px;
+}
+
+.prose .code-copy:hover {
+  color: var(--accent);
+  background: var(--tint);
+}
+
+.prose pre {
+  padding: 16px 18px;
+  font-size: 0.875rem;
+  line-height: 1.4375rem;
+  white-space: pre;
+  overflow-wrap: normal;
+  outline-offset: -3px;
+}
+
+@media (width < 900px) {
+  .prose h2 {
+    margin-block-start: 32px;
+    font-size: 1.3125rem;
+    line-height: 1.875rem;
+    letter-spacing: -0.4px;
+  }
+
+  .prose h3 {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+  }
+
+  .prose .code-copy:not([hidden]) {
+    min-height: 44px;
+  }
+
+  .prose .code-language {
+    display: none;
+  }
+
+  .prose pre {
+    padding: 16px 14px;
+    font-size: 0.8125rem;
+    line-height: 1.3125rem;
+  }
+}

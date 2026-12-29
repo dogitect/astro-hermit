@@ -1,0 +1,28 @@
+---
+import type { MarkdownHeading } from 'astro';
+interface Props {
+  headings: MarkdownHeading[];
+}
+const { headings } = Astro.props;
+const title = 'On this page';
+---
+
+<nav class="page-outline" id="hermit-outline" aria-label={title}>
+  <div class="outline-rule">
+    <div class="outline-title flex items-center justify-between">
+      {title}
+      <button type="button" class="outline-close" aria-label="Close outline">
+        <span class="icon icon-x" aria-hidden="true"></span>
+      </button>
+    </div>
+    {headings.map(({ depth, slug, text }, index) => (
+      <a
+        href={'#' + slug}
+        class:list={[{ child: depth === 3 }]}
+        aria-current={index === 0 ? 'location' : undefined}
+      >
+        {text}
+      </a>
+    ))}
+  </div>
+</nav>

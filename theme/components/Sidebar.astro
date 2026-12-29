@@ -1,0 +1,50 @@
+---
+import type { Group, DocumentPage } from '../lib/library';
+import Appearance from './Appearance';
+import Repository from './Repository.astro';
+
+interface Props {
+  current?: DocumentPage;
+  groups: Group[];
+}
+const { current, groups } = Astro.props;
+const label = 'Documentation';
+---
+
+<aside class="sidebar" id="hermit-sidebar">
+  <nav id="hermit-tree" aria-label={label}>
+    {groups.map(({ label: name, collapsed, pages }) => (
+      <details class="nav-group" open={!collapsed || pages.some((p) => p.slug === current?.slug)}>
+        <summary>
+          {name}
+          <span class="icon icon-chevron-down" aria-hidden="true"></span>
+          <span class="icon icon-chevron-right" aria-hidden="true"></span>
+        </summary>
+        {pages.map((page) => (
+          <a href={page.url} aria-current={page.slug === current?.slug ? 'page' : undefined}>
+            {page.entry.data.icon && (
+              <span aria-hidden="true" class={'icon icon-' + page.entry.data.icon}></span>
+            )}
+            {page.entry.data.title}
+          </a>
+        ))}
+      </details>
+    ))}
+    <Repository />
+  </nav>
+  <div class="controls flex items-center justify-between">
+    <Appearance client:load />
+    <button
+      type="button"
+      class="tree-toggle"
+      aria-controls="hermit-tree"
+      aria-expanded="true"
+      data-open="Open navigation"
+      data-close="Collapse navigation"
+      aria-label="Collapse navigation"
+    >
+      <span class="icon icon-panel-left-close" aria-hidden="true"></span>
+      <span class="icon icon-panel-left-open" aria-hidden="true"></span>
+    </button>
+  </div>
+</aside>

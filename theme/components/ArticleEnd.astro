@@ -1,0 +1,64 @@
+---
+import { config, type DocumentPage } from '../lib/library';
+import { gitDate } from '../lib/metadata.mjs';
+interface Props {
+  current: DocumentPage;
+  pages: DocumentPage[];
+}
+const { current, pages } = Astro.props;
+const index = pages.findIndex((p) => p.slug === current.slug);
+const previous = pages[index - 1];
+const next = pages[index + 1];
+const { data, filePath } = current.entry;
+const copyright = data.copyright === undefined ? config.copyright : data.copyright;
+const licence = data.licence === undefined ? config.licence : data.licence;
+const date = config.last_updated && (data.updated ?? (filePath && gitDate(filePath)));
+---
+
+{(previous || next) && (
+  <nav class="pager flex" aria-label="Adjacent pages">
+    {previous && (
+      <a href={previous.url} rel="prev">
+        <span class="icon icon-arrow-left" aria-hidden="true"></span>
+        <span>
+          <small>Previous</small>
+          {previous.entry.data.title}
+        </span>
+      </a>
+    )}
+    {next && (
+      <a href={next.url} rel="next">
+        <span>
+          <small>Next</small>
+          {next.entry.data.title}
+        </span>
+        <span class="icon icon-arrow-right" aria-hidden="true"></span>
+      </a>
+    )}
+  </nav>
+)}
+{(copyright || licence || date) && (
+  <footer class="attribution">
+    {copyright && (
+      <>
+        <p>{copyright}</p>
+        <p class="text-xs">Powered by Astro Hermit</p>
+      </>
+    )}
+    {licence && (
+      <p class="article-terms">
+        {licence.url ? <a href={licence.url}>{licence.label}</a> : licence.label}
+      </p>
+    )}
+    {date && (
+      <p>
+        Last updated{' '}
+        <time datetime={date}>
+          {new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
+            new Date(date),
+          )}
+        </time>
+      </p>
+    )}
+  </footer>
+)}

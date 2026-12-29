@@ -1,0 +1,145 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Search from './Search';
+import Identity from './Identity.astro';
+import Sidebar from './Sidebar.astro';
+import Outline from './Outline.astro';
+import Repository from './Repository.astro';
+import { config, type Group, type DocumentPage } from '../lib/library';
+import { accentStyles, palette, previewAccents } from '../lib/palette.mjs';
+import { withBase } from '../lib/paths.mjs';
+import layers from '../icons/layers.svg?raw';
+import '../styles/base.css';
+import '../styles/reader.css';
+import '../styles/prose.css';
+import '../styles/content.css';
+
+interface Props {
+  title: string;
+  current?: DocumentPage;
+  groups: Group[];
+  headings?: MarkdownHeading[];
+}
+const { title, current, groups, headings = [] } = Astro.props;
+const outline = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const {
+  base,
+  theme: { favicon, accent, language, font },
+} = config;
+const description = current?.entry.data.description ?? config.site_description;
+const { light } = palette(accent);
+const icon =
+  favicon === 'layers'
+    ? 'data:image/svg+xml,' + encodeURIComponent(layers.replaceAll('currentColor', light[0]))
+    : favicon && withBase(base, favicon);
+const showPreview = groups.some((group) => group.pages.some((page) => page.hasAccentPreview));
+const styles =
+  accentStyles(':root', accent) +
+  (showPreview
+    ? previewAccents
+        .map(({ value }) => accentStyles(':root[data-preview="' + value + '"]', value))
+        .join('')
+    : '');
+---
+
+<!doctype html>
+<html
+  lang={language}
+  data-font={font.text}
+  data-code-font={font.code}
+  data-base={base}
+  data-mode="system"
+  data-preview-key={showPreview ? 'hermit-preview:' + base + ':' + accent : undefined}
+  data-theme="light"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === config.site_name ? title : title + ' · ' + config.site_name}</title>
+    {config.site_author && <meta name="author" content={config.site_author} />}
+    {description && <meta name="description" content={description} />}
+    {!current && <meta name="robots" content="noindex" />}
+    {current && Astro.site && <link rel="canonical" href={new URL(current.url, Astro.site)} />}
+    {icon && <link rel="icon" href={icon} />}
+    <style is:inline set:html={styles}></style>
+    <script is:inline>
+      // Resolve the saved preference before the first paint, even when storage is unavailable.
+      (() => {
+        const state = document.documentElement.dataset;
+        if (state.previewKey) {
+          try {
+            const preview = sessionStorage.getItem(state.previewKey);
+            if (preview) state.preview = preview;
+          } catch {
+            state.storage = 'unavailable';
+          }
+        }
+        try {
+          const saved = localStorage.getItem('hermit-mode:' + state.base);
+          if (saved && ['light', 'dark', 'system'].includes(saved)) state.mode = saved;
+          if (localStorage.getItem('hermit-tree:' + state.base) === 'closed') state.collapsed = '';
+        } catch {
+          state.storage = 'unavailable';
+        }
+        state.theme =
+          state.mode === 'system'
+            ? matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+            : state.mode;
+        state.js = '';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#hermit-main">
+      Skip to content
+    </a>
+    <header class="site-header">
+      <div class="bar flex items-center">
+        <Identity home={base} />
+        <div class="grow"></div>
+        {config.search && <Search client:load indexUrl={base + 'search.json'} />}
+        <Repository />
+        {outline.length > 0 && (
+          <button
+            class="outline-open"
+            type="button"
+            aria-label="On this page"
+            aria-controls="hermit-outline"
+            aria-haspopup="dialog"
+          >
+            <span class="icon icon-list" aria-hidden="true"></span>
+          </button>
+        )}
+      </div>
+    </header>
+    <div class:list={['reader', { 'has-outline': outline.length > 0 }]}>
+      <Sidebar {current} {groups} />
+      <main id="hermit-main" tabindex="-1">
+        <slot />
+      </main>
+      {outline.length > 0 && <Outline headings={outline} />}
+    </div>
+    <dialog id="hermit-drawer" aria-label="Documentation" closedby="any"></dialog>
+    {outline.length > 0 && (
+      <dialog id="hermit-sheet" aria-label="On this page" closedby="any"></dialog>
+    )}
+    <script>
+      import '../scripts/reader';
+      import '../scripts/outline';
+      import { bindCopy } from '../scripts/code';
+      document.querySelectorAll<HTMLButtonElement>('.prose .code-copy[hidden]').forEach(bindCopy);
+      const prose = document.querySelector('.prose');
+      if (prose?.querySelector('.content-tabs')) void import('../scripts/tabs');
+      if (prose?.querySelector('.code-select')) void import('../scripts/lines');
+      if (prose?.querySelector('table[data-sort], img.zoomable')) void import('../scripts/media');
+      if (
+        prose?.querySelector(
+          '.annotation, .hint, a[title], .inline-icon[title], [data-footnote-ref]',
+        )
+      )
+        void import('../scripts/hints');
+    </script>
+  </body>
+</html>

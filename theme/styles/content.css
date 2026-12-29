@@ -1,0 +1,667 @@
+/* Article elements. No rules in this file change the site's navigation. */
+.prose :is(h2, h3, hr) {
+  clear: both;
+}
+.prose {
+  display: flow-root;
+}
+.prose :is(.float-left, .float-start) {
+  float: inline-start;
+  margin: 0.25rem 1.25rem 0.75rem 0;
+}
+.prose :is(.float-right, .float-end) {
+  float: inline-end;
+  margin: 0.25rem 0 0.75rem 1.25rem;
+}
+.prose :is(.float-left, .float-right, .float-start, .float-end) {
+  width: min(45%, 20rem);
+}
+.prose :is(.notice-tip, .notice-success) {
+  --notice-color: var(--success);
+  --notice-bg: var(--success-bg);
+}
+.prose .notice-tip {
+  --notice-bg: var(--side);
+}
+.prose :is(.notice-warning, .notice-question) {
+  --notice-color: var(--warning);
+  --notice-bg: var(--warning-bg);
+}
+.prose :is(.notice-failure, .notice-danger, .notice-bug) {
+  --notice-color: var(--danger);
+  --notice-bg: var(--danger-bg);
+}
+.prose :is(.notice-example, .notice-abstract) {
+  --notice-color: var(--review);
+  --notice-bg: var(--review-bg);
+}
+.prose .notice-quote {
+  --notice-color: var(--muted);
+  --notice-bg: var(--wash);
+}
+.prose .notice-classic {
+  border-inline-start: 3px solid var(--notice-color);
+  border-radius: 0 6px 6px 0;
+}
+.prose details.notice {
+  display: block;
+  padding: 0;
+}
+.prose details.notice > div {
+  padding: 0 18px 16px 50px;
+}
+.prose details.notice summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 18px;
+  border-radius: 8px;
+}
+.prose details.notice summary .icon {
+  font-size: 19px;
+}
+.prose details.notice summary .icon:last-child {
+  margin-inline-start: auto;
+  font-size: 16px;
+}
+.prose details.notice[open] > summary .icon:last-child {
+  transform: rotate(180deg);
+}
+.prose .notice:not([open]) > summary:hover {
+  color: var(--ink);
+}
+.prose .notice .notice {
+  border: 1px solid color-mix(in srgb, var(--notice-color) 24%, transparent);
+}
+.prose .notice .notice-title code {
+  background: transparent;
+  padding: 0;
+}
+
+/* Links keep link semantics. The label, not the icon, carries the action. */
+.prose .article-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 6px 13px;
+  min-height: 34px;
+  max-width: 100%;
+  margin-block: 2px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1.35;
+  background: var(--page);
+  color: var(--accent);
+  text-decoration: none;
+  vertical-align: middle;
+}
+.prose .article-button:hover {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.prose .article-button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--page);
+}
+.prose .article-button.primary:hover {
+  background: var(--hover);
+  border-color: var(--hover);
+}
+.prose .article-button[aria-disabled] {
+  background: var(--wash);
+  color: var(--quiet);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+.prose .article-button .icon {
+  font-size: 1rem;
+}
+.prose .inline-icon {
+  display: inline-flex;
+  vertical-align: -0.14em;
+  border-radius: 2px;
+}
+.prose .tone-accent {
+  color: var(--accent);
+}
+.prose .tone-warning {
+  color: var(--warning);
+}
+.prose .tone-success {
+  color: var(--success);
+}
+.prose .tone-danger {
+  color: var(--danger);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prose .inline-icon.pulse .icon {
+    animation: hermit-pulse 1.15s ease-in-out 3;
+  }
+  @keyframes hermit-pulse {
+    50% {
+      transform: scale(1.16);
+    }
+  }
+}
+
+/* Only syntax tokens switch palette. Annotations and selection use reader tokens. */
+/* At 14px a few GitHub tokens fall below 4.5:1 on highlighted lines. */
+:root[data-theme='light'] .prose :is(.astro-code, .inline-highlight) span[style*='color:#D73A49'] {
+  color: #b92e3e !important;
+}
+:root[data-theme='light'] .prose :is(.astro-code, .inline-highlight) span[style*='color:#22863A'] {
+  color: #196e30 !important;
+}
+:root[data-theme='light'] .prose :is(.astro-code, .inline-highlight) span[style*='color:#6A737D'] {
+  color: var(--muted) !important;
+}
+:root[data-theme='light'] .prose :is(.astro-code, .inline-highlight) span[style*='color:#E36209'] {
+  color: #ab4700 !important;
+}
+.prose .astro-code {
+  background-color: var(--wash) !important;
+}
+:root[data-theme='dark'] .prose :is(.astro-code, .inline-highlight),
+:root[data-theme='dark'] .prose :is(.astro-code, .inline-highlight) span[style*='--shiki-dark'] {
+  color: var(--shiki-dark) !important;
+}
+:root[data-theme='dark']
+  .prose
+  :is(.astro-code, .inline-highlight)
+  span[style*='--shiki-dark:#F97583'] {
+  color: #ff93a0 !important;
+}
+:root[data-theme='dark']
+  .prose
+  :is(.astro-code, .inline-highlight)
+  span[style*='--shiki-dark:#6A737D'] {
+  color: var(--muted) !important;
+}
+.prose .astro-code code {
+  display: inline-block;
+  min-width: 100%;
+  vertical-align: top;
+}
+.prose pre .line {
+  display: inline-block;
+  width: 100%;
+  min-height: 1lh;
+  vertical-align: top;
+}
+.prose .line:is([data-highlight], [data-selected], :target) {
+  background: var(--tint);
+  box-shadow:
+    -3px 0 0 var(--accent),
+    -10px 0 0 var(--tint);
+}
+.prose .line[data-selected] {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.prose .line-number {
+  display: inline-block;
+  min-width: max(28px, calc((var(--digits) + 1.5) * 1ch));
+  text-align: end;
+  margin-inline-end: 1em;
+  padding-inline: 4px 9px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  border-inline-end: 1px solid var(--line);
+  text-decoration: none;
+  user-select: none;
+}
+.prose .line-number::before {
+  content: attr(data-line);
+}
+.prose .line-number:hover,
+.prose .line:target .line-number {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.prose .code-select {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-weight: 500;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.prose .code-select:is(:hover, [aria-pressed='true']) {
+  color: var(--accent);
+  background: var(--tint);
+}
+.prose pre mark {
+  padding: 0;
+}
+.prose :where(.code-toolbar, .notice) button:focus-visible {
+  outline-offset: 0;
+}
+
+/* Local notes, glossary entries and links use the same quiet surface. */
+.prose .annotation-marker {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  vertical-align: middle;
+  position: relative;
+  line-height: 1;
+  color: var(--accent);
+  font:
+    600 0.75rem/1 Inter,
+    system-ui,
+    sans-serif;
+  border-radius: 50%;
+  background: var(--tint);
+  padding: 2px;
+}
+.prose .annotation-marker[data-marker]:empty::before {
+  content: attr(data-marker);
+  padding: 2px;
+}
+.prose .annotation-marker .icon {
+  font-size: 0.95rem;
+}
+.prose .annotation-marker:hover {
+  color: var(--page);
+  background: var(--accent);
+}
+.prose .annotation,
+.reader-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 24px);
+  max-height: min(65dvh, 28rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  width: 20rem;
+  padding: 16px 38px 16px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--page);
+  box-shadow: 0 5px 22px #1721321f;
+  color: var(--body);
+  font-size: 0.875rem;
+  line-height: 1.45rem;
+}
+:root[data-js] .prose .annotation {
+  visibility: hidden;
+}
+:root:not([data-js]) .prose .annotation {
+  inset: 0;
+  height: fit-content;
+  margin: auto;
+}
+.prose .annotation [role='heading'] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.prose .annotation.wide {
+  width: 30rem;
+}
+.prose .annotation-close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  border-radius: 4px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.prose .annotation .annotation-close {
+  margin: 0;
+}
+.prose .annotation-close:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.prose .hint {
+  cursor: help;
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 4px;
+}
+.reader-tooltip {
+  padding: 7px 10px;
+  font-size: 0.8125rem;
+  line-height: 1.3rem;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 24px));
+  border-radius: 6px;
+}
+.prose .footnotes {
+  font-size: 0.875rem;
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+}
+.prose .footnotes h2 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  margin: 1.25rem 0 0.75rem;
+  letter-spacing: -0.2px;
+}
+.prose .footnotes li:target {
+  background: var(--tint);
+}
+.prose [data-footnote-ref] {
+  font-weight: 600;
+  text-decoration: underline;
+  padding: 0 0.14em;
+}
+.prose [data-footnote-backref] {
+  text-decoration: underline;
+  margin-inline-start: 0.3em;
+}
+
+.prose .content-tabs {
+  min-width: 0;
+}
+.prose .tab-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.prose .tab-strip a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 6px;
+  border-block-end: 2px solid transparent;
+  outline-offset: -3px;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--muted);
+  text-decoration: none;
+}
+.prose .tab-strip a[aria-selected='true'] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.prose .tab-strip a:hover {
+  color: var(--accent);
+}
+.prose .tab-panel {
+  min-width: 0;
+  margin-top: 14px;
+  scroll-margin-block-start: 48px;
+}
+.prose .tab-caption {
+  font-weight: 600;
+}
+.prose [data-ready] > .tab-panel > .tab-caption {
+  display: none;
+}
+.prose [data-ready] > .tab-panel > .tab-caption + * {
+  margin-top: 0;
+}
+.prose .table-group {
+  display: grid;
+  gap: 10px;
+}
+.prose table caption {
+  padding: 11px 16px;
+  text-align: start;
+  font-size: 0.875rem;
+  color: var(--ink);
+  font-weight: 550;
+}
+.prose th button {
+  width: 100%;
+  min-height: 28px;
+  text-align: inherit;
+}
+.prose th button::after {
+  content: '↕';
+  margin-inline-start: 8px;
+  color: var(--muted);
+}
+.prose th[aria-sort='ascending'] button::after {
+  content: '↑';
+}
+.prose th[aria-sort='descending'] button::after {
+  content: '↓';
+}
+.prose th button:hover,
+.prose th[aria-sort] button {
+  color: var(--accent);
+}
+.prose .table-scroll {
+  outline-offset: 2px;
+}
+.prose .content-grid,
+.prose .content-cards,
+.prose .content-cards > ul {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.prose .content-cards > ul {
+  grid-column: 1/-1;
+  list-style: none;
+  padding: 0;
+}
+.prose .content-cards > ul > li {
+  position: relative;
+}
+.prose a[data-card-link]::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 8px;
+}
+.prose .content-grid > * {
+  min-width: 0;
+  margin: 0;
+}
+.prose .content-cards > ul > li,
+.prose .content-card {
+  margin: 0;
+  padding: 18px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+.prose .content-card .card-title {
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 1rem;
+}
+.prose .content-card .card-title + * {
+  margin-top: 7px;
+}
+.prose .content-card .card-title .inline-icon {
+  margin-right: 4px;
+}
+.prose .content-card:has(a:hover, a:focus-visible),
+.prose .content-cards > ul > li:has(a:hover, a:focus-visible) {
+  border-color: var(--accent);
+}
+.prose dl dt {
+  font-weight: 600;
+  color: var(--ink);
+}
+.prose dl dt + dd {
+  margin-top: 4px;
+}
+.prose dl dd + dt {
+  margin-top: 16px;
+}
+.prose dl dd {
+  padding-inline-start: 1.25rem;
+}
+.prose :is(ins, del, mark, small) {
+  padding: 0 0.16em;
+  border-radius: 3px;
+  box-decoration-break: clone;
+}
+.prose mark,
+.prose .review-mark {
+  background: var(--mark);
+  color: var(--ink);
+}
+.prose ins {
+  background: var(--success-bg);
+  color: var(--success);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose del {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.prose small {
+  font-size: 0.875em;
+  background: var(--review-bg);
+  color: var(--review);
+}
+.prose .review-mark > * + * {
+  margin-block-start: 1em;
+}
+.prose .review-mark,
+.prose :is(ins, del):has(> p) {
+  display: block;
+  padding: 14px 18px;
+}
+.prose kbd {
+  display: inline-block;
+  padding: 0.06em 0.48em;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 var(--edge);
+  font: 500 0.8125rem/1.36 var(--mono);
+  color: var(--ink);
+}
+.prose .content-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+.prose .diagram-fallback .content-error {
+  margin-bottom: 0.5rem;
+}
+.prose .math-block,
+.prose .diagram-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-block: 14px;
+  max-width: 100%;
+}
+.prose .math-block {
+  font-size: 1.2rem;
+}
+.prose .math-block math {
+  min-width: max-content;
+}
+.prose .diagram-scroll {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.prose .diagram-scroll img {
+  /* Fit small diagrams. Keep large diagrams readable in the scroll region. */
+  max-width: max(100%, var(--diagram-min, 0px));
+  border: 0;
+  border-radius: 0;
+}
+.prose .diagram summary {
+  width: fit-content;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: var(--accent);
+}
+.prose .diagram summary:hover {
+  text-decoration: underline;
+}
+.prose .diagram summary::before {
+  content: '›';
+  margin-right: 6px;
+  font-size: 1.1rem;
+}
+.prose .diagram details[open] > summary::before {
+  transform: rotate(90deg);
+}
+.prose .zoom-open {
+  display: block;
+  max-width: 100%;
+  margin-inline: auto;
+  cursor: zoom-in;
+  border-radius: 8px;
+}
+.zoom-dialog {
+  margin: auto;
+  max-width: calc(100vw - 32px);
+  border-radius: 10px;
+  max-height: 90dvh;
+  cursor: zoom-out;
+}
+.zoom-dialog img {
+  width: min(1350px, calc(100vw - 32px));
+  max-height: 90dvh;
+  object-fit: contain;
+}
+.zoom-dialog button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--page);
+  border: 1px solid var(--edge);
+}
+:root[data-theme='light'] .prose .only-dark,
+:root[data-theme='dark'] .prose .only-light {
+  display: none;
+}
+@media (width < 900px) {
+  .prose .diagram-scroll {
+    padding: 8px;
+  }
+  .prose :is(.float-start, .float-end, .float-left, .float-right) {
+    float: none;
+    margin: 16px 0;
+    width: 100%;
+  }
+  .prose :is(.article-button, .tab-strip a, .code-select, .diagram summary, th button) {
+    min-height: 44px;
+  }
+  .prose .code-toolbar:has(.code-select) {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .prose .annotation-marker {
+    min-width: 28px;
+    min-height: 28px;
+  }
+  .prose pre:has(.line-number) {
+    line-height: 2rem;
+  }
+  .prose details.notice > div {
+    padding-inline: 15px;
+  }
+  .prose :is(.content-card, .notice):not(details) {
+    padding: 14px;
+    gap: 8px;
+  }
+  .prose .annotation-close {
+    width: 34px;
+    height: 34px;
+  }
+  .prose .annotation {
+    padding-inline-end: 42px;
+  }
+}

@@ -1,0 +1,19 @@
+---
+import Reader from '../components/Reader.astro';
+import { config, library } from '../lib/library';
+const groups = await library();
+const title = 'Page not found';
+---
+
+<Reader {title} {groups}>
+  <article>
+    <p class="breadcrumbs">404</p>
+    <h1>{title}</h1>
+    <div class="prose">
+      <p>This link may be out of date. Check the address or return to the documentation.</p>
+      <p>
+        <a href={config.base}>Back to documentation</a>
+      </p>
+    </div>
+  </article>
+</Reader>

@@ -1,0 +1,34 @@
+---
+import { repository } from '../lib/library';
+
+const summary = await repository;
+const count = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+const stats = summary && [
+  ['tag', 'Latest release', summary.version],
+  ['star', 'Stars', summary.stars === undefined ? undefined : count.format(summary.stars)],
+  ['git-fork', 'Forks', summary.forks === undefined ? undefined : count.format(summary.forks)],
+];
+---
+
+{summary && stats && (
+  <a class="repository" href={summary.url} title={summary.name}>
+    <span class="icon icon-github" aria-hidden="true"></span>
+    <span class="min-w-0">
+      <span class="block truncate">{summary.name}</span>
+      <span class="statistics flex items-center">
+        {stats.map(([icon, label, value]) => (
+          <span class="stat" title={label + ' · ' + (value ?? 'Unavailable')}>
+            <span class={'icon icon-' + icon} aria-hidden="true"></span>
+            <span class="sr-only">{label} </span>
+            {value ?? (
+              <>
+                <span aria-hidden="true">—</span>
+                <span class="sr-only">Unavailable</span>
+              </>
+            )}
+          </span>
+        ))}
+      </span>
+    </span>
+  </a>
+)}

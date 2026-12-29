@@ -1,0 +1,134 @@
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  mask: var(--glyph) center / contain no-repeat;
+}
+.icon-arrow-left {
+  --glyph: url('../icons/arrow-left.svg');
+}
+.icon-arrow-right {
+  --glyph: url('../icons/arrow-right.svg');
+}
+.icon-check {
+  --glyph: url('../icons/check.svg');
+}
+.icon-chevron-down {
+  --glyph: url('../icons/chevron-down.svg');
+}
+.icon-chevron-right {
+  --glyph: url('../icons/chevron-right.svg');
+}
+.icon-circle-check {
+  --glyph: url('../icons/circle-check.svg');
+}
+.icon-copy {
+  --glyph: url('../icons/copy.svg');
+}
+.icon-corner-down-left {
+  --glyph: url('../icons/corner-down-left.svg');
+}
+.icon-file-code {
+  --glyph: url('../icons/file-code.svg');
+}
+.icon-file-text {
+  --glyph: url('../icons/file-text.svg');
+}
+.icon-git-fork {
+  --glyph: url('../icons/git-fork.svg');
+}
+.icon-github {
+  --glyph: url('../icons/github.svg');
+}
+.icon-info {
+  --glyph: url('../icons/info.svg');
+}
+.icon-layers {
+  --glyph: url('../icons/layers.svg');
+}
+.icon-list {
+  --glyph: url('../icons/list.svg');
+}
+.icon-moon {
+  --glyph: url('../icons/moon.svg');
+}
+.icon-panel-left-close {
+  --glyph: url('../icons/panel-left-close.svg');
+}
+.icon-panel-left-open {
+  --glyph: url('../icons/panel-left-open.svg');
+}
+.icon-search {
+  --glyph: url('../icons/search.svg');
+}
+.icon-star {
+  --glyph: url('../icons/star.svg');
+}
+.icon-sun {
+  --glyph: url('../icons/sun.svg');
+}
+.icon-tag {
+  --glyph: url('../icons/tag.svg');
+}
+.icon-terminal {
+  --glyph: url('../icons/terminal.svg');
+}
+.icon-triangle-alert {
+  --glyph: url('../icons/triangle-alert.svg');
+}
+.icon-x {
+  --glyph: url('../icons/x.svg');
+}
+.icon-book-open-text {
+  --glyph: url('../icons/book-open-text.svg');
+}
+.icon-circle-plus {
+  --glyph: url('../icons/circle-plus.svg');
+}
+.icon-mouse-pointer-click {
+  --glyph: url('../icons/mouse-pointer-click.svg');
+}
+.icon-panels-top-left {
+  --glyph: url('../icons/panels-top-left.svg');
+}
+.icon-table {
+  --glyph: url('../icons/table.svg');
+}
+.icon-workflow {
+  --glyph: url('../icons/workflow.svg');
+}
+.icon-arrow-down-to-line {
+  --glyph: url('../icons/arrow-down-to-line.svg');
+}
+.icon-type {
+  --glyph: url('../icons/type.svg');
+}
+.icon-grid-2x2 {
+  --glyph: url('../icons/grid-2x2.svg');
+}
+.icon-smile {
+  --glyph: url('../icons/smile.svg');
+}
+.icon-image {
+  --glyph: url('../icons/image.svg');
+}
+.icon-sigma {
+  --glyph: url('../icons/sigma.svg');
+}
+.icon-message-square-text {
+  --glyph: url('../icons/message-square-text.svg');
+}
+.icon-lightbulb {
+  --glyph: url('../icons/lightbulb.svg');
+}
+.icon-bug {
+  --glyph: url('../icons/bug.svg');
+}
+.icon-quote {
+  --glyph: url('../icons/quote.svg');
+}
+.icon-circle-question-mark {
+  --glyph: url('../icons/circle-question-mark.svg');
+}

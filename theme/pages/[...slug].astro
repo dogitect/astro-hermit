@@ -1,0 +1,47 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import { nameToEmoji } from 'gemoji';
+import SymbolSearch from '../components/SymbolSearch';
+import AccentPreview from '../components/AccentPreview';
+import Reader from '../components/Reader.astro';
+import ArticleEnd from '../components/ArticleEnd.astro';
+import { config, library } from '../lib/library';
+
+export const getStaticPaths = (async () => {
+  const groups = await library();
+  const pages = groups.flatMap((group) => group.pages);
+  return groups.flatMap((group) =>
+    group.pages.map((current) => ({
+      params: { slug: current.slug || undefined },
+      props: { current, groups, pages, group: group.label },
+    })),
+  );
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { current, groups, pages, group } = Astro.props;
+const { Content, headings } = await render(current.entry);
+const { title } = current.entry.data;
+const showSymbols = current.entry.rendered?.html?.includes('<div data-hermit-symbol-search');
+---
+
+<Reader {title} {current} {groups} {headings}>
+  <article>
+    <nav class="breadcrumbs flex items-center" aria-label="Breadcrumb">
+      <a href={config.base}>
+        <span class="long-name">Documentation</span>
+        <span class="short-name">Docs</span>
+      </a>
+      <span class="icon icon-chevron-right" aria-hidden="true"></span>
+      <span>{group}</span>
+    </nav>
+    <h1>{title}</h1>
+    <div class="prose">
+      <Content />
+    </div>
+    {current.hasAccentPreview && <AccentPreview configured={config.theme.accent} client:load />}
+    {showSymbols && <SymbolSearch emojis={nameToEmoji} client:load />}
+    <ArticleEnd {current} {pages} />
+  </article>
+</Reader>

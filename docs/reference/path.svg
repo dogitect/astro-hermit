@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="150" viewBox="0 0 580 150" role="img" aria-labelledby="title">
+  <title id="title">A guide at /guides/ is published under /handbook/guides/</title>
+  <rect width="580" height="150" fill="#fafbfd"/>
+  <g fill="#313b49" font-family="system-ui,sans-serif">
+    <text x="36" y="40" font-size="16">Project path</text>
+    <text x="174" y="40" font-size="16">Page</text>
+    <text x="318" y="40" font-size="16">Published address</text>
+    <g font-family="ui-monospace,monospace" font-size="20">
+      <text x="36" y="91" fill="#087459">/handbook</text>
+      <text x="174" y="91">/guides/</text>
+      <text x="318" y="91"><tspan fill="#087459">/handbook</tspan><tspan>/guides/</tspan></text>
+    </g>
+  </g>
+  <path fill="none" stroke="#637084" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M149 84h12m-6-6v12m127-6h22m-7-7 7 7-7 7"/>
+</svg>

@@ -1,0 +1,7 @@
+site_name: Team handbook
+site_description: A place to share our working practices.
+theme:
+  logo: layers
+  favicon: layers
+  accent: blue
+search: true
