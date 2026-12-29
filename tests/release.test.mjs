@@ -61,7 +61,9 @@ test('manual checks have no publishing rights and all delivery stages depend on 
   const workflow = parse(readFileSync('.github/workflows/release.yml', 'utf8'));
   const { check, publish, starter, release, pages } = workflow.jobs;
   assert.deepEqual(workflow.permissions, {});
-  assert.deepEqual(check.permissions, { contents: 'read', packages: 'read' });
+  assert.deepEqual(check.permissions, { contents: 'read', issues: 'read', packages: 'read' });
+  for (const job of [publish, starter, release, pages])
+    assert.equal(job.permissions.issues, undefined);
   assert.equal(check.steps[0].with['fetch-depth'], 0);
   assert.equal(publish.needs, 'check');
   assert.match(publish.if, /github.event_name == 'push'/);
@@ -77,6 +79,8 @@ test('manual checks have no publishing rights and all delivery stages depend on 
   assert.ok(!JSON.stringify(workflow).includes('secrets.NPM_TOKEN'));
   const notes = check.steps.find((step) => step.run?.includes('node .github/release/notes.mjs'));
   assert.equal(notes.if, "github.event_name == 'push'");
+  assert.equal(notes.env.GH_TOKEN, '${{ secrets.GITHUB_TOKEN }}');
+  assert.equal(check.outputs.notesDigest, '${{ steps.notes.outputs.digest }}');
   const archive = check.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
   assert.ok(archive.with.path.includes('release-notes.md'));
   const download = release.steps.find((step) =>
@@ -86,33 +90,40 @@ test('manual checks have no publishing rights and all delivery stages depend on 
   const publishRelease = release.steps.find((step) => step.run?.includes('gh release create')).run;
   assert.match(publishRelease, /--verify-tag .*--notes-file/);
   assert.doesNotMatch(publishRelease, /--generate-notes/);
+  assert.ok(publishRelease.includes('$SHA256  $RUNNER_TEMP/hermit.tgz'));
+  assert.ok(publishRelease.includes('$NOTES_SHA256  $notes'));
 });
 
 const inputs = {
   tag: 'v' + next,
   previous: 'v' + current,
-  digest: '1'.repeat(64),
-  commits: ['a'.repeat(40), 'b'.repeat(40)],
-  body: "You can keep existing links.\n\n## What's Changed\n\n- Keep the section on reload by @jay in HEAD",
+  body: "You can keep existing links.\n\n## What's Changed\n\n- Keep the section on reload by @jay in #12",
 };
 
-test('a direct change without a PR links the signed commit and keeps release evidence', async () => {
-  const notes = await renderNotes(inputs);
-  assert.ok(notes.startsWith("You can keep existing links.\n\n## What's Changed\n\n"));
-  assert.ok(
-    notes.includes(
-      `[aaaaaaa](https://github.com/dogitect/astro-hermit/commit/${inputs.commits[0]})`,
-    ),
-  );
-  assert.ok(notes.includes(`/compare/${inputs.previous}...${inputs.tag}`));
-  assert.ok(notes.includes(inputs.digest));
-  assert.ok(notes.endsWith('### Contributors\n\n@jay'));
-  assert.doesNotMatch(notes, /New Features|New Contributors| in HEAD/);
-  const preview = await renderNotes({ ...inputs, preview: true, digest: undefined });
-  assert.equal(preview, notes.replace(/Archive SHA-256 .*\n\n/, ''));
+const issue = (id) => ({
+  number: Number(id),
+  html_url: `https://github.com/dogitect/astro-hermit/issues/${id}`,
 });
 
-test('check numbered references, expand short IDs and credit a first contribution once', async () => {
+test('a release contains plain prose, explicit profile links and issue numbers only', async () => {
+  const notes = await renderNotes(inputs, issue);
+  assert.equal(
+    notes,
+    `You can keep existing links.
+
+## What's Changed
+
+- Keep the section on reload by [**@jay**](https://github.com/jay) in #12`,
+  );
+});
+
+test('an inline scoped package name can appear without creating a mention', async () => {
+  const body = inputs.body.replace('You can', 'With `@dogitect/astro-hermit` you can');
+  const notes = await renderNotes({ ...inputs, body }, issue);
+  assert.ok(notes.startsWith('With `@dogitect/astro-hermit` you can'));
+});
+
+test('verify shared issues once and credit newcomers against their first entry', async () => {
   const body = `You can print your handbook.
 
 ## New Features
@@ -121,53 +132,67 @@ test('check numbered references, expand short IDs and credit a first contributio
 
 ## What's Changed
 
-- Restore page numbers by @jay in bbbbbbb
-- Keep table headings by @Sam in HEAD
+- Restore page numbers by @jay in #13
+- Keep table headings by @Sam in #13
 
 ## New Contributors
 
 - @sam`;
   const checked = [];
-  const notes = await renderNotes({ ...inputs, body }, (number) => checked.push(number));
-  assert.deepEqual(checked, ['12']);
-  assert.ok(notes.includes('## New Features\n\n- Export a PDF by @sam in #12'));
+  const notes = await renderNotes({ ...inputs, body }, (number) => {
+    checked.push(number);
+    return issue(number);
+  });
+  assert.deepEqual(checked, ['12', '13']);
   assert.ok(
     notes.includes(
-      `[bbbbbbb](https://github.com/dogitect/astro-hermit/commit/${inputs.commits[1]})`,
+      '## New Features\n\n- Export a PDF by [**@sam**](https://github.com/sam) in #12',
     ),
   );
-  assert.ok(notes.includes('## New Contributors\n\n- @sam made their first contribution in #12'));
-  assert.ok(notes.endsWith('### Contributors\n\n@sam, @jay'));
-  await assert.rejects(
-    renderNotes({ ...inputs, body }, () => {
-      throw Error('Unknown number');
-    }),
-    /Unknown number/,
+  assert.ok(
+    notes.endsWith(
+      '## New Contributors\n\n- [**@sam**](https://github.com/sam) made their first contribution in #12',
+    ),
   );
 });
 
-test('incomplete, ambiguous or unrelated notes cannot reach publication', async () => {
+test('a PR, another repository, an unexpected number or a failed lookup blocks publication', async () => {
+  await assert.rejects(
+    renderNotes(inputs, () => ({ ...issue(12), pull_request: {} })),
+    /pull request/,
+  );
+  await assert.rejects(
+    renderNotes(inputs, () => ({
+      ...issue(12),
+      html_url: 'https://github.com/example/other/issues/12',
+    })),
+  );
+  await assert.rejects(renderNotes(inputs, () => issue(13)));
+  await assert.rejects(
+    renderNotes(inputs, () => {
+      throw Error('Issue not found');
+    }),
+    /Issue not found/,
+  );
+});
+
+test('reject legacy references, extra links and malformed sections', async () => {
   for (const body of [
     '',
-    "## What's Changed\n- Add a link by @jay in HEAD",
+    "## What's Changed\n- Add a link by @jay in #12",
     "One change.\n## What's Changed",
     inputs.body.replace("## What's Changed", '## New Features'),
     inputs.body.replace("## What's Changed", "## New Features\n## What's Changed"),
-    inputs.body.replace(' in HEAD', ''),
-    inputs.body.replace('HEAD', 'ccccccc'),
+    inputs.body.replace(' in #12', ''),
+    ...['HEAD', 'ae6f367', '#0', '#001', '#-2', 'example/repo#12'].map((ref) =>
+      inputs.body.replace('#12', ref),
+    ),
+    inputs.body.replace('Keep', '[Keep](https://example.org)'),
+    inputs.body.replace('You', 'Archive SHA-256 abc. You'),
     inputs.body + '\n## New Contributors\n- @uncredited',
     inputs.body + '\n### Contributors\n@jay',
-    inputs.body + '\n## New Features\n- Reorder by @jay in HEAD',
-    inputs.body + '\n- Keep the section on reload by @jay in HEAD',
+    inputs.body + '\n## New Features\n- Reorder by @jay in #12',
+    inputs.body + '\n- Keep the section on reload by @jay in #12',
   ])
-    await assert.rejects(renderNotes({ ...inputs, body }), { name: 'AssertionError' });
-  await assert.rejects(renderNotes({ ...inputs, digest: '' }));
-  await assert.rejects(
-    renderNotes({
-      ...inputs,
-      body: inputs.body.replace('HEAD', 'aaaaaaa'),
-      commits: [...inputs.commits, 'aaaaaaa' + 'c'.repeat(33)],
-    }),
-    /unique commit/,
-  );
+    await assert.rejects(renderNotes({ ...inputs, body }, issue), { name: 'AssertionError' });
 });

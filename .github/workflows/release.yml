@@ -25,10 +25,12 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      issues: read
       packages: read
     outputs:
       object: ${{ steps.signature.outputs.object }}
       digest: ${{ steps.archive.outputs.digest }}
+      notesDigest: ${{ steps.notes.outputs.digest }}
       artifact: ${{ steps.archive.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -96,13 +98,15 @@ jobs:
           echo "digest=$(sha256sum "$RUNNER_TEMP/hermit.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "artifact=theme-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Validate release notes from the verified commit
+        id: notes
         if: github.event_name == 'push'
         env:
-          SHA256: ${{ steps.archive.outputs.digest }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           node .github/release/notes.mjs > "$RUNNER_TEMP/release-notes.md"
           "$RUNNER_TEMP/gitleaks" stdin --redact --no-banner < "$RUNNER_TEMP/release-notes.md"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/release-notes.md" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Check both registries without modifying them
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -194,13 +198,15 @@ jobs:
         env:
           TAG_OBJECT: ${{ needs.check.outputs.object }}
           SHA256: ${{ needs.check.outputs.digest }}
+          NOTES_SHA256: ${{ needs.check.outputs.notesDigest }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           bash .github/release/check-remote.sh
           tag=$GITHUB_REF_NAME
           notes="$RUNNER_TEMP/release-notes.md"
-          grep -Fq "$SHA256" "$notes"
+          echo "$SHA256  $RUNNER_TEMP/hermit.tgz" | sha256sum -c -
+          echo "$NOTES_SHA256  $notes" | sha256sum -c -
           flags=(--latest)
           prerelease=false
           if [[ "$tag" == *-* ]]; then flags=(--prerelease --latest=false); prerelease=true; fi

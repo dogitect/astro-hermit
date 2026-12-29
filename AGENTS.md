@@ -8,6 +8,12 @@ This repository contains an Astro documentation theme and the Markdown site that
 - Keep routine work local. Only use an external tracker when explicitly requested for this repository and task. Confirm the target and visibility before any authorised write. Do not use Projects or Milestones.
 - Coordinate ownership before parallel work. Review and verify the integrated result.
 
+## Issue records
+
+- Use the GitHub CLI exclusively for issues, including searches, creation, updates, assignment, labels and closure. Use `gh issue`, `gh label` or `gh api`. Never use the GitHub connector, browser or a direct HTTP fallback. If the CLI is blocked, stop the affected operation and report the gap.
+- For authorised work records, verify the account, repository and visibility. Search open and closed issues before creating one. Assign new issues to `dogitect` by default, apply relevant existing labels and read back the sidebar. Preserve other assignments and labels during updates.
+- Record the goal, scope, reproduction steps and acceptance criteria. Add progress, decisions, actual checks, commits, release and deployment evidence as they become available. Mark historical reconstructions as retrospective. Close as completed only with authorisation and verified delivery.
+
 ## Structure
 
 - Keep the author-facing settings in `_config.yaml`. The validation and defaults live in `theme/lib/config.mjs`. The supplied `astro.config.mjs` connects them to Astro. Preserve Astro’s ownership of routing, collections, development, building and preview. Keep the Markdown collection in `src/content.config.ts`, articles in `docs/`, shared assets in `public/` and the theme in `theme/`.
@@ -38,8 +44,8 @@ This repository contains an Astro documentation theme and the Markdown site that
 Use the exact tag as the GitHub title, for example `v0.1.0-alpha.2`. Write the source in the signed release commit body using the [Contributing example](docs/community/contributing.md#write-the-release-notes). Open with one short British English paragraph describing the effect on users. Do not repeat the title.
 
 1. `## New Features` covers new capabilities and designs only. Omit it when empty.
-2. `## What's Changed` covers improvements, fixes and upgrade steps. Include a specific outcome for each change. In both sections use `- Description by @handle in #12` with the real issue or pull request number. Without one, use a unique commit ID from this release or `HEAD` for the release commit itself. Never invent references or open an issue for the notes.
+2. `## What's Changed` covers improvements, fixes and upgrade steps. In both sections write `- Description by @handle in #5` using the real issue number for the work in `dogitect/astro-hermit`. Confirm the scope with `gh`. A pull request number, commit ID or `HEAD` cannot substitute for an issue. If the record is missing, resolve tracking authority before proceeding.
 3. `## New Contributors` is optional. Check earlier history and list each verified first-time contributor as `- @handle`. Put their first contribution first among their credited changes.
-4. `### Contributors` is generated once from the credited handles. Actions also links short IDs to full commits and adds the package links, archive SHA-256 and comparison. Leave these out of the source.
+4. Actions renders a normal profile link and the issue reference, for example `by [**@dogitect**](https://github.com/dogitect) in #5`. Keep all other links, package footers, comparisons, digests and a manual Contributors block out of the published notes. Retain the package and notes integrity checks in Actions.
 
-For authorised historical edits, use each version’s own tag range. Save the original record, edit the existing body in place and read it back. Preserve the Release ID, tag, target, publication date, status, assets and any published archive digest.
+For authorised historical edits, use each version’s own tag range. Save the original record, edit the existing body in place and read it back. Preserve the Release ID, tag, target, publication date, status and assets. Keep commit and archive evidence in the corresponding authorised issue.

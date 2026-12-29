@@ -133,7 +133,7 @@ Update `theme/package.json`, the exact dependency in `starter/package.json`, the
 
 ### Write the release notes
 
-Write the commit subject and body in a temporary file outside the checkout. The subject stays in Git. Actions uses the exact tag as the GitHub title, such as `v0.1.0-alpha.2`, and reads the body from the verified commit. This example illustrates the format using changes from Alpha.3.
+Write the commit subject and body in a temporary file outside the checkout. The subject stays in Git. Actions uses the exact tag as the GitHub title, such as `v0.1.0-alpha.2`, and reads the body from the verified commit. This example uses the retrospective issue records for Alpha.3.
 
 ```text
 chore: prepare Astro Hermit v0.1.0-alpha.3
@@ -142,24 +142,24 @@ You can now trace the npm package to the signed revision that produced it.
 
 ## New Features
 
-- Publish the tested package with npm provenance by @dogitect in 8ba37a0
+- Publish the tested package with npm provenance by @dogitect in #8
 
 ## What's Changed
 
-- Generate Astro types before checking a clean checkout by @dogitect in b6b914e
-- Update the starter and installation examples by @dogitect in HEAD
+- Generate Astro types before checking a clean checkout by @dogitect in #9
+- Update the starter and installation examples by @dogitect in #11
 ```
 
 Write one short opening paragraph in British English. Keep the paragraph and each bullet on a single line. Omit **New Features** when there are no new capabilities or designs. Include **What's Changed** with the fixes, improvements or upgrade steps that matter to users.
 
-- End each bullet with the contributor’s GitHub handle and an existing issue or pull request, for example `by @author in #12`. Check that it belongs to the change. Never create an issue just to obtain a number.
-- Without a number, use a unique commit ID of at least seven characters since the previous version tag. Use `HEAD` for work in the release commit itself. Actions links the short ID to the full commit.
+- End each bullet with the contributor’s GitHub handle and the issue that records the change. For example, use `gh issue view 8 --repo dogitect/astro-hermit` to check the scope of the automation work. Two outcomes from the same task can share a number.
+- Both the local preview and Actions use the GitHub CLI to verify each number. A missing issue, a pull request, a commit ID or a failed lookup stops the release. Resolve missing records with the maintainer before signing.
 - If someone contributed for the first time, confirm that against earlier history. Add `## New Contributors` after the changes with one `- @handle` line per person. The first entry credited to that handle supplies the link, so list their first contribution first.
-- Actions adds the package links, full changelog, tested archive digest and a deduplicated `### Contributors` list. Leave these out of the commit message.
+- Actions formats the handle as a profile link and leaves the issue number for GitHub to link. Omit other links, package and changelog footers, checksums and a separate Contributors list. The workflow checks the package and notes against their own SHA-256 digests internally.
 
 ### Sign and push
 
-From the reviewed `main` branch, stage only the release changes. Set `message` to the path of the file you prepared. The `--cleanup=verbatim` option preserves the Markdown headings. Preview the notes before tagging. The archive digest becomes available when Actions packages the theme.
+From the reviewed `main` branch, stage only the release changes. Set `message` to the path of the file you prepared. The `--cleanup=verbatim` option preserves the Markdown headings. Use an authenticated GitHub CLI with read access to the issues for the preview.
 
 ```sh
 set -e
@@ -194,7 +194,7 @@ git rev-parse "$tag" "$tag^{commit}"
 git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}"
 ```
 
-1. **Check.** Actions verifies the tag and commit signatures, the remote tag object and its target on `main`. It runs the audits, tests, browser checks and builds. It validates the signed notes and scans the tested archive and notes before publication.
+1. **Check.** Actions verifies the tag and commit signatures, the remote tag object and its target on `main`. It runs the audits, tests, browser checks and builds. Only this job has `issues: read` to check the references with `gh api`. It scans the tested archive and notes before publication.
 2. **Publish.** [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) uses OIDC and records provenance. The trust must allow publishing and distribution tags for `dogitect/astro-hermit`, `release.yml` and the `npm-publish` environment. A short-lived GitHub token publishes the same archive to [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Both downloads must match the tested bytes and both sets of distribution tags must agree.
 3. **Starter.** Actions creates a handbook from the public tag, verifies the installed version, audits the dependencies and builds the site.
 4. **Release.** Actions creates the GitHub Release against the existing tag and reads back the title, body, commit and status. A pre-release advances both `latest` and its channel, such as `alpha`, in both package registries. GitHub marks it as a pre-release and reserves its Latest badge for stable releases.
@@ -203,6 +203,8 @@ git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}"
 If a job fails, inspect the first failure. After a transient failure, retry only the failed jobs on the original tag. A registry may already contain the package. The workflow reuses an identical archive and stops on different bytes, a newer version or conflicting unrelated tags. Never move a published tag or overwrite a package. A change to the signed revision needs a new version.
 
 ## Send a focused pull request
+
+Maintainers use the GitHub CLI for all issue operations. Before creating an authorised work record, search open and closed issues for the same task. Assign the record to `dogitect` by default, apply relevant existing labels and check the result with `gh issue view`. Describe the goal, how to reproduce the behaviour and what would count as a fix. Add verification results and links to the relevant commits and release. Mark retrospective records explicitly.
 
 Review your diff for unrelated changes, personal paths, credentials and generated output. Use a short English commit subject such as `docs: clarify the preview command`. Read the signing and verification instructions in `AGENTS.md` at the root of your checkout.
 
