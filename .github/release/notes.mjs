@@ -92,8 +92,10 @@ export async function renderNotes({ body, tag, previous }, lookup = readIssue) {
       assert.equal(issue.html_url, `https://github.com/${repo}/issues/${number}`);
       verified.add(number);
     }
-    if (!contributors.has(name)) contributors.set(name, `#${number}`);
-    notes.push(`- ${description} by ${profile(name)} in #${number}`);
+    // GitHub builds its Contributors panel from native mentions. One per person is enough.
+    const firstCredit = !contributors.has(name);
+    if (firstCredit) contributors.set(name, `#${number}`);
+    notes.push(`- ${description} by ${firstCredit ? name : profile(name)} in #${number}`);
   }
   assert.ok(notes.includes(changes), `Missing ${changes}`);
   assert.ok(notes.at(-1), `Empty section: ${section}`);

@@ -105,7 +105,7 @@ const issue = (id) => ({
   html_url: `https://github.com/dogitect/astro-hermit/issues/${id}`,
 });
 
-test('a release contains plain prose, explicit profile links and issue numbers only', async () => {
+test('the first credit is a native mention for GitHub’s Contributors panel', async () => {
   const notes = await renderNotes(inputs, issue);
   assert.equal(
     notes,
@@ -113,7 +113,7 @@ test('a release contains plain prose, explicit profile links and issue numbers o
 
 ## What's Changed
 
-- Keep the section on reload by [**@jay**](https://github.com/jay) in #12`,
+- Keep the section on reload by @jay in #12`,
   );
 });
 
@@ -123,7 +123,7 @@ test('an inline scoped package name can appear without creating a mention', asyn
   assert.ok(notes.startsWith('With `@dogitect/astro-hermit` you can'));
 });
 
-test('verify shared issues once and credit newcomers against their first entry', async () => {
+test('mention each contributor once across sections and link repeat credits to their profile', async () => {
   const body = `You can print your handbook.
 
 ## New Features
@@ -144,11 +144,10 @@ test('verify shared issues once and credit newcomers against their first entry',
     return issue(number);
   });
   assert.deepEqual(checked, ['12', '13']);
-  assert.ok(
-    notes.includes(
-      '## New Features\n\n- Export a PDF by [**@sam**](https://github.com/sam) in #12',
-    ),
-  );
+  assert.match(notes, /- Export a PDF by @sam in #12/);
+  assert.match(notes, /- Restore page numbers by @jay in #13/);
+  assert.ok(notes.includes('- Keep table headings by [**@sam**](https://github.com/sam) in #13'));
+  assert.doesNotMatch(notes, /^#+ Contributors$/m);
   assert.ok(
     notes.endsWith(
       '## New Contributors\n\n- [**@sam**](https://github.com/sam) made their first contribution in #12',
