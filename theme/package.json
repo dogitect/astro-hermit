@@ -1,0 +1,87 @@
+{
+  "name": "@dogitect/astro-hermit",
+  "version": "0.1.0-alpha.2",
+  "description": "A reading-first documentation theme for Astro.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dogitect/astro-hermit.git",
+    "directory": "theme"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "exports": {
+    ".": {
+      "types": "./config.d.mts",
+      "default": "./config.mjs"
+    },
+    "./content": {
+      "types": "./content.d.mts",
+      "default": "./content.mjs"
+    }
+  },
+  "files": [
+    "components",
+    "icons",
+    "pages",
+    "scripts",
+    "styles",
+    "./config.mjs",
+    "config.d.mts",
+    "content.mjs",
+    "content.d.mts",
+    "lib/*.ts",
+    "lib/metadata.mjs",
+    "lib/config.mjs",
+    "lib/palette.mjs",
+    "lib/paths.mjs",
+    "lib/icons.mjs",
+    "dist/markdown.mjs",
+    "dist/markdown/*.js",
+    "dist/config.d.mts",
+    "dist/icons.mjs",
+    "dist/paths.mjs",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "prepack": "tsc -p tsconfig.lib.json"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@base-ui/react": "^1.10.0",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "csv-parse": "^7.0.3",
+    "gemoji": "^8.1.0",
+    "hast-util-from-html": "^2.1.0",
+    "hast-util-to-text": "^4.0.5",
+    "katex": "^0.19.4",
+    "mdast-util-find-and-replace": "^3.0.5",
+    "mermaid": "13.0.0",
+    "remark-definition-list": "^2.0.1",
+    "remark-directive": "^4.0.0",
+    "remark-gemoji": "^8.0.0",
+    "remark-math": "^6.0.0",
+    "shiki": "^4.8.2",
+    "tailwindcss": "^4.3.5",
+    "unist-util-visit": "^5.2.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
+  },
+  "peerDependencies": {
+    "astro": "^7.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@astrojs/react": "^7.1.11"
+  }
+}

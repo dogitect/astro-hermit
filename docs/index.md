@@ -3,11 +3,11 @@ title: Introduction
 description: Create a searchable handbook or technical reference from Markdown with Astro Hermit.
 ---
 
-Astro Hermit is an open-source documentation theme for [Astro](https://astro.build/). Write your guides in Markdown, choose a name and a colour in `_config.yaml`, and let Astro build a static site.
+Astro Hermit is an open-source documentation theme for [Astro](https://astro.build/). [Create a handbook](/getting-started/quick-start/), write your guides in Markdown and choose a name and a colour in `_config.yaml`. Astro builds a static site you can preview before publishing.
 
 ## Start with one useful page
 
-Think of a question that someone asked you this week. How do I preview a change? Where do I put a diagram? Write the answer as a short procedure. In a new [handbook](/getting-started/quick-start/), the first article lives in `docs/index.md`. It opens at the site’s home address.
+Think of a question that someone asked you this week. How do I preview a change? Where do I put a diagram? Write the answer as a short procedure. The first article lives in `docs/index.md`. It opens at the site’s home address.
 
 ```markdown title="docs/index.md"
 ---

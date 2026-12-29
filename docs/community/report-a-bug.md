@@ -13,7 +13,7 @@ For a broken image, for instance, include the image path in Markdown, its locati
 
 ## Collect the environment
 
-Record the Hermit release tag or Git revision, the operating system and the versions printed by these commands in the project root.
+Record the installed Hermit version from `bun.lock` (or the release tag for a source checkout), the operating system and the versions printed by these commands in the project root.
 
 ```sh title="Terminal"
 node --version

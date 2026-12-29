@@ -1,8 +1,8 @@
 # Third-party notices
 
-Hermit uses interface icons from [Lucide](https://lucide.dev/license), including icons derived from Feather. Their ISC and MIT notices are in [theme/icons/LICENSE](theme/icons/LICENSE).
+Hermit uses interface icons from [Lucide](https://lucide.dev/license), including icons derived from Feather. Their ISC and MIT notices are in [icons/LICENSE](icons/LICENSE).
 
-The additional article masks in this version use the outline geometry from [Lucide React 1.94.0](https://www.npmjs.com/package/lucide-react/v/1.94.0). We removed React keys and aliases, set a stroke width of 1.8 and saved only the selected SVG shapes. The `smile` mask uses the `face-slightly-smiling` alias. The installed Lucide notice matches the one in `theme/icons/LICENSE`.
+The additional article masks in this version use the outline geometry from [Lucide React 1.94.0](https://www.npmjs.com/package/lucide-react/v/1.94.0). We removed React keys and aliases, set a stroke width of 1.8 and saved only the selected SVG shapes. The `smile` mask uses the `face-slightly-smiling` alias. The installed Lucide notice matches the one in `icons/LICENSE`.
 
 The GitHub mark comes from [Simple Icons](https://github.com/simple-icons/simple-icons). GitHub owns its trademarks. The mark identifies a linked GitHub repository and is subject to the [GitHub brand guidelines](https://brand.github.com/foundations/logo).
 

@@ -3,23 +3,22 @@ title: Quick start
 description: Create a working handbook, change the title and write a first page.
 ---
 
-Use Node.js 22.23.4 or later and Bun 1.5.0. The [alpha release](https://github.com/dogitect/astro-hermit/releases/tag/v0.1.0-alpha.1) includes both the full documentation and a one-page handbook.
+> [!NOTE] Alpha.2 preview
+> The package and template tag below are unpublished. For the current release, use the [Alpha.1 installation guide](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.1/docs/setup/installation.md).
+
+Install [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](https://bun.sh/docs/installation) 1.5.0.
 
 ## Create the handbook
 
-In a folder that does not already contain `handbook/`, run the [Astro project creator](https://docs.astro.build/en/install-and-setup/).
+Once Alpha.2 is available, choose a folder with no existing `handbook/` and run the [Astro project creator](https://docs.astro.build/en/install-and-setup/).
 
 ```sh
-bun create astro@latest handbook \
-  --template dogitect/astro-hermit#v0.1.0-alpha.1 \
-  --yes --no-git --no-ai
+bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-alpha.2 --yes --no-git --no-ai
 cd handbook
-mv docs docs-example
-cp -R tests/fixtures/starter/. .
 bun run dev
 ```
 
-The `mv` and `cp` commands keep the example articles in `docs-example/` and put the handbook and its settings in place. Run them only in the fresh project. Open the address Astro prints and look for **Team handbook** and **Make your first edit**.
+Open the address Astro prints. Look for **Team handbook** and its first article. Keep the development server running while you edit.
 
 ## Make it yours
 
@@ -37,3 +36,15 @@ Record the first point where they need help.
 ```
 
 Check the new heading in the browser. You now have a working home page. [Add a second guide](/setup/organising-your-files/#add-a-page) or [try a different colour](/setup/configuration/#themeaccent).
+
+## Preview the build
+
+Stop the development server with `Ctrl+C`, then check the site as readers will see it.
+
+```sh
+bun run check
+bun run build
+bun run preview
+```
+
+Open the preview address and search for **Review a guide**. The files in `dist/` are ready for [static hosting](/setup/deployment/).

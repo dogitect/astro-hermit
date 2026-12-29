@@ -1,5 +1,5 @@
 import { defineConfig } from 'astro/config';
-import hermit, { readSite } from './theme/config.mjs';
+import hermit, { readSite } from '@dogitect/astro-hermit';
 
 const site = readSite(new URL('./_config.yaml', import.meta.url));
 

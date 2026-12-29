@@ -32,6 +32,7 @@ nav:
       - setup/configuration.md
       - setup/organising-your-files.md
       - setup/deployment.md
+      - setup/migration-guide.md
   - label: Reference
     items:
       - reference/admonitions.md

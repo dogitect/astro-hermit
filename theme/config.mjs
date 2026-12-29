@@ -1,8 +1,10 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import react from '@astrojs/react';
 import tailwind from '@tailwindcss/vite';
 import { checkAssets, parseConfig } from './lib/config.mjs';
 export { readSite } from './lib/config.mjs';
-import { markdown } from './lib/markdown.mjs';
+import { markdown } from './dist/markdown.mjs';
 
 /**
  * @param {import('zod').input<typeof import('./lib/config.mjs').schema>} [options]
@@ -24,6 +26,12 @@ export default function hermit(options = {}) {
           .some(
             (plugin) => plugin && 'name' in plugin && plugin.name.startsWith('@tailwindcss/vite:'),
           );
+        // For an out-of-tree --root, Astro stages static prerenders in the caller's
+        // .astro directory. That directory cannot resolve the site's node_modules.
+        const outside = !config.outDir.href.startsWith(pathToFileURL(process.cwd() + '/').href);
+        const prerender = config.vite.environments?.prerender;
+        const bundlePrerender =
+          config.output === 'static' && outside && prerender?.resolve?.noExternal === undefined;
         updateConfig({
           integrations: config.integrations.some((item) => item.name === '@astrojs/react')
             ? []
@@ -33,18 +41,26 @@ export default function hermit(options = {}) {
             glossary: theme.glossary,
           }),
           vite: {
-            define: { __HERMIT_OPTIONS__: JSON.stringify({ ...theme, trailingSlash }) },
+            // These two paths are used only by the server-side licence and Git lookups.
+            define: {
+              __HERMIT_PROJECT_ROOT__: JSON.stringify(fileURLToPath(config.root)),
+              __HERMIT_MODULE_URL__: JSON.stringify(import.meta.url),
+              __HERMIT_OPTIONS__: JSON.stringify({ ...theme, trailingSlash }),
+            },
             plugins: hasTailwind ? [] : [tailwind()],
             resolve: { dedupe: ['react', 'react-dom'] },
             optimizeDeps: {
               include: [
-                '@base-ui/react/input',
-                '@base-ui/react/menu',
-                '@base-ui/react/radio',
-                '@base-ui/react/radio-group',
+                '@dogitect/astro-hermit > @base-ui/react/input',
+                '@dogitect/astro-hermit > @base-ui/react/menu',
+                '@dogitect/astro-hermit > @base-ui/react/radio',
+                '@dogitect/astro-hermit > @base-ui/react/radio-group',
               ],
             },
-            ssr: { noExternal: ['astro-hermit'] },
+            ssr: { noExternal: ['@dogitect/astro-hermit'] },
+            ...(bundlePrerender && {
+              environments: { prerender: { resolve: { noExternal: true } } },
+            }),
           },
         });
 
@@ -58,6 +74,13 @@ export default function hermit(options = {}) {
         }
         page('/[...slug]', '[...slug].astro');
         page('/404', '404.astro');
+        // Alpha.1 and existing sites can supply their own Astro redirect page.
+        if (
+          config.experimental.redirectPage &&
+          !existsSync(new URL('pages/3xx.astro', config.srcDir))
+        ) {
+          page('/3xx', '3xx.astro');
+        }
         if (theme.search) page('/search.json', 'search.json.ts');
         page('/third-party-notices.txt', 'third-party-notices.txt.ts');
       },

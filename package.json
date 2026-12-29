@@ -1,25 +1,17 @@
 {
-  "name": "astro-hermit",
-  "version": "0.1.0-alpha.1",
-  "description": "A reading-first documentation theme for Astro.",
-  "type": "module",
+  "name": "hermit-documentation",
   "private": true,
+  "type": "module",
   "license": "MIT",
-  "repository": "https://github.com/dogitect/astro-hermit.git",
   "engines": {
     "node": ">=22.23.4"
   },
   "packageManager": "bun@1.5.0",
-  "exports": {
-    ".": "./theme/config.mjs",
-    "./content": "./theme/content.mjs"
-  },
-  "files": [
-    "theme",
-    "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+  "workspaces": [
+    "theme"
   ],
   "scripts": {
+    "prepare": "tsc -p theme/tsconfig.lib.json",
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build --force",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
@@ -28,30 +20,12 @@
     "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.4.0",
-    "@astrojs/react": "^7.1.11",
-    "@base-ui/react": "^1.10.0",
-    "@fontsource-variable/inter": "^6.0.1",
-    "@fontsource/ibm-plex-mono": "^6.0.1",
-    "@tailwindcss/vite": "^4.3.5",
-    "csv-parse": "^7.0.3",
-    "gemoji": "^8.1.0",
-    "hast-util-from-html": "^2.1.0",
-    "hast-util-to-text": "^4.0.5",
-    "katex": "^0.19.4",
-    "mdast-util-find-and-replace": "^3.0.5",
-    "mermaid": "13.0.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "remark-definition-list": "^2.0.1",
-    "remark-directive": "^4.0.0",
-    "remark-gemoji": "^8.0.0",
-    "remark-math": "^6.0.0",
-    "shiki": "^4.8.2",
-    "tailwindcss": "^4.3.5",
-    "unist-util-visit": "^5.2.0",
+    "@dogitect/astro-hermit": "workspace:*",
+    "astro": "7.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "yaml": "^2.9.1",
-    "zod": "^4.6.7"
+    "@astrojs/react": "7.1.11"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -60,15 +34,14 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "astro": "^7.5.3",
     "axe-core": "^4.14.1",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
-    "typescript": "~6.0.3"
-  },
-  "peerDependencies": {
-    "astro": "^7.5.3"
+    "typescript": "~6.0.3",
+    "gemoji": "^8.1.0",
+    "hast-util-from-html": "^2.1.0",
+    "unist-util-visit": "^5.2.0"
   },
   "overrides": {
     "css-select": "7.0.0",

@@ -4,7 +4,7 @@ description: Publish a static Astro site on GitHub Pages at the domain root, und
 updated: '2026-12-29'
 ---
 
-Publish a static site from your existing repository with **GitHub Pages**. You need permission to change the Pages settings. Keep the starter files and `bun.lock` in the repository root.
+Publish a static site from your existing repository with **GitHub Pages**. You need permission to change the Pages settings. Commit your articles, public assets, settings, Astro files, `package.json` and `bun.lock`. The build installs the locked theme package. Readers only need the generated site.
 
 ## Configure the base path
 
@@ -39,6 +39,7 @@ Run these commands from the project root. The scripts run Astro’s native build
 
 ```sh
 bun install --frozen-lockfile
+bun run check
 bun run build
 bun run preview
 ```
@@ -47,7 +48,7 @@ Open the address that Astro prints, including the project path if you set one. C
 
 ## Create a workflow
 
-The [Hermit repository](https://github.com/dogitect/astro-hermit/blob/main/.github/workflows/pages.yml) includes a manual workflow. If you use it, select **GitHub Actions** as the source in **Settings → Pages**, then open **Actions → Publish documentation → Run workflow** and select `main`. The job reads the Pages address and applies it to the build copy of `_config.yaml`. Your local settings stay unchanged. You can skip the workflow below.
+The starter leaves deployment to you. The [Hermit repository’s manual workflow](https://github.com/dogitect/astro-hermit/blob/main/.github/workflows/pages.yml) builds the project’s own documentation from its workspace. The example below uses your site’s `_config.yaml` and publishes on pushes to `main` or a manual run.
 
 Check that you can publish the articles and everything in `public/`. In your repository, open **Settings → Pages**. Under **Build and deployment**, select **GitHub Actions** as the source. Add the workflow below to `.github/workflows/deploy.yml`. Replace `main` if your publishing branch has another name.
 
@@ -121,7 +122,7 @@ For an apex domain such as `example.org`, use an ALIAS or ANAME where supported,
 3. Visit a missing article. Follow **Back to documentation** from the 404 page.
 4. Check the canonical URL in the HTML and confirm the certificate is valid.
 
-If a release breaks the site, revert the problematic revision through your normal review process and run the workflow again. A DNS change may also require restoring the previous domain settings.
+Keep the last working revision and its lockfile. If a release breaks the site, revert the problematic change through your usual review process and run the workflow again. A DNS change may also require restoring the previous domain settings.
 
 ## Troubleshooting
 

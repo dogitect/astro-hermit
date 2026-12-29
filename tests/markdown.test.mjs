@@ -13,7 +13,7 @@ const site = await renderer('/handbook/');
 
 test('Markdown maths resolves the same KaTeX installation as the theme', () => {
   // A previously installed nested copy can still shadow the fixed version in the lockfile.
-  const theme = createRequire(import.meta.url);
+  const theme = createRequire(import.meta.resolve('@dogitect/astro-hermit'));
   const remark = createRequire(theme.resolve('remark-math'));
   const maths = createRequire(remark.resolve('micromark-extension-math'));
   assert.equal(maths.resolve('katex'), theme.resolve('katex'));

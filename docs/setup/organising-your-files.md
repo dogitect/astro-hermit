@@ -22,16 +22,17 @@ handbook/
 ├── astro.config.mjs
 ├── src/
 │   └── content.config.ts
-├── theme/
 ├── package.json
 ├── bun.lock
 ├── tsconfig.json
+├── README.md
+├── .gitignore
 ├── node_modules/
 ├── .astro/
 └── dist/
 ```
 
-The Astro configuration, content collection and theme are supplied with the starter. `package.json` holds the scripts and dependencies. Keep `bun.lock` in version control so other installations resolve the same versions. Bun manages `node_modules/`. Astro regenerates `.astro/` and `dist/`. Changes made directly to generated files disappear on a subsequent build.
+The starter connects the Astro configuration and content collection to the theme package. `package.json` holds the scripts and versions. Commit it with `bun.lock` so another checkout can use `bun install --frozen-lockfile`. Bun installs Hermit in `node_modules/`. Keep changes in your site files, as reinstalling dependencies can replace edits made inside a package. Astro regenerates `.astro/` and `dist/`.
 
 ## Add a page
 

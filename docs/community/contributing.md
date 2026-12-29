@@ -13,19 +13,21 @@ Follow one article through the site. Open [Annotations](/reference/annotations/)
 
 ### Site settings
 
-Authors edit [`_config.yaml`](/setup/configuration/). The supplied `astro.config.mjs` calls Hermit’s `readSite` function to read that file. The `yaml` parser reads the document and Zod checks its fields in `theme/lib/config.mjs`. A validation error identifies the setting to correct.
+The documentation site lives at the repository root. Its package is marked `private` to prevent accidental publication. The Bun workspace links `@dogitect/astro-hermit` to the integration in `theme/`. The one-page template in `starter/` pins a version of the same package and has no copy of the implementation.
+
+Authors edit [`_config.yaml`](/setup/configuration/). Both sites import `hermit` and `readSite` from the package in `astro.config.mjs`. The `yaml` parser reads the document and Zod checks its fields in `theme/lib/config.mjs`. A validation error identifies the setting to correct.
 
 Astro takes the site address, base path and redirects. The integration in `theme/config.mjs` registers the routes, Markdown processor, React integration and Tailwind CSS plugin. It also tells Astro to watch the YAML file during development. Keep defaults and validation together so the example site and the starter behave alike.
 
 ### Content and routes
 
-The `glob` loader in `src/content.config.ts` reads Markdown under `docs/` into an [Astro content collection](https://docs.astro.build/en/guides/content-collections/). The schema in `theme/content.mjs` checks each article’s frontmatter. The title supplies the page heading, navigation label and search result.
+The `glob` loader in `src/content.config.ts` reads Markdown under `docs/` into an [Astro content collection](https://docs.astro.build/en/guides/content-collections/). It imports `docsSchema` from `@dogitect/astro-hermit/content`. The schema in `theme/content.mjs` checks each article’s frontmatter. The title supplies the page heading, navigation label and search result.
 
 `theme/lib/library.ts` matches the collection to `nav`. An explicit list selects the published articles and determines their order, including the previous and next links. If you omit it, Hermit groups the files by folder. The route in `theme/pages/[...slug].astro` uses `getStaticPaths` to supply one path per article. At the site root, `docs/reference/annotations.md` becomes `/reference/annotations/`.
 
 ### Markdown processing
 
-Astro runs the pipeline in `theme/lib/markdown.mjs`. Remark works on the Markdown structure. It recognises directives, definitions, emoji and maths. Rehype works on the resulting HTML structure. For example, `theme/lib/markdown/components.ts` pairs a `:ref[1]` marker with its annotation and emits a button and a native popover. Raw HTML in an article stays inert.
+The Markdown pipeline starts in `theme/lib/markdown.mjs`. Remark works on the Markdown structure. It recognises directives, definitions, emoji and maths. Rehype works on the resulting HTML structure. For example, `theme/lib/markdown/components.ts` pairs a `:ref[1]` marker with its annotation and emits a button and a native popover. Raw HTML in an article stays inert.
 
 Shiki prepares code tokens for both colour schemes. When an article needs them, Mermaid draws diagrams as isolated images and KaTeX produces MathML. These renderers run during the build. If a note is missing, check the identifier in the Markdown and the generated HTML before debugging its position.
 
@@ -44,7 +46,7 @@ Run `bun run build` and inspect `dist/reference/annotations/index.html`. You can
 
 A project base such as `/handbook/` changes the public URLs. The home page still lives at `dist/index.html`. [GitHub Pages](/setup/deployment/) serves the contents of `dist/` without a Node.js server. Everything in `public/` is copied into the site, even if no article links to it.
 
-When you move an article, add its previous address to [redirects](/setup/configuration/#redirects). Astro uses `src/pages/3xx.astro` to generate the redirect page. A short script carries the section ID to the new address so existing bookmarks still reach the same heading.
+When you move an article, add its previous address to [redirects](/setup/configuration/#redirects). Hermit supplies `theme/pages/3xx.astro` through Astro’s route API unless a site already has `src/pages/3xx.astro`. A short script carries the section ID to the new address so existing bookmarks still reach the same heading.
 
 ## Run the example site
 
@@ -54,6 +56,8 @@ Use a working source checkout of [Astro Hermit](https://github.com/dogitect/astr
 bun install --frozen-lockfile
 bun run dev
 ```
+
+The root `bun.lock` covers the documentation site and the theme. The installation step prepares the package’s Markdown code and types in `theme/dist/`. After editing these sources, run `bun run prepare` before testing the result. Keep the generated package files separate from the site’s `dist/`.
 
 The Bun overrides keep SVGO’s selector dependencies and the Markdown maths renderer on patched versions. When updating them, run `bun audit` in the project and in a fresh starter. Check the SVG and maths tests, including the resolved KaTeX installation. Remove the overrides when the upstream dependency ranges allow the patched versions.
 
@@ -72,11 +76,12 @@ Keep the change small enough to explain in a few sentences. Reuse the shared the
 
 ## Development and build
 
-The site uses Astro’s own scripts. The starter and example set `ASTRO_TELEMETRY_DISABLED=1` for these commands.
+The site and starter use Astro’s own commands. The repository’s check script also verifies formatting with Prettier.
 
 | Script            | Astro command         | Purpose                                     |
 | ----------------- | --------------------- | ------------------------------------------- |
 | `bun run dev`     | `astro dev`           | Watch articles and restart on YAML changes. |
+| `bun run check`   | `astro check`         | Check the site and its types.               |
 | `bun run build`   | `astro build --force` | Write the static site to `dist/`.           |
 | `bun run preview` | `astro preview`       | Serve the previous build locally.           |
 
@@ -100,9 +105,25 @@ For changes to the reader, also run `bun run test:browser` with Google Chrome in
 
 ## Check the starter
 
-After a local build, run `node tests/starter.mjs` in this repository. The fixture uses the current theme, a small document in `tests/fixtures/starter/`, the validated connection to Astro and a reduced dependency list derived from the project lockfile. You need Bun and `tar`. Check the file list and notices before sharing any archive.
+From the root, inspect the package and exercise the two installation paths. Use an installed Google Chrome for the headless browser checks. Keep all review archives outside `public/` and the site’s `dist/`.
 
-Start `bun run preview --host 127.0.0.1 --port 4321`. In a separate terminal in the same checkout, run `node tests/starter-browser.mjs`. If that port is occupied, use another free port in both commands, for example `--port 4322` and `node tests/starter-browser.mjs 4322`. The test uses the official Astro creator with the local archive in an empty directory and checks edits, search, redirects and project paths in headless Chrome. The next clean build removes the fixture. Keep it out of Pages deployments.
+```sh title="Terminal"
+npm pack ./theme --dry-run
+node tests/starter-browser.mjs
+node tests/upgrade.mjs
+```
+
+The package manifest in `theme/package.json` defines the two typed exports, runtime dependencies and files to include. The starter installs the peers directly so the site can resolve the renderer even with isolated dependencies. Keep its pins within the declared ranges for Astro (`^7.5.3`), `@astrojs/react` (`^7.1.11`), `react` and `react-dom` (both `^19.3.1`).
+
+Check the archive for the Markdown processor, layouts, routes, components, styles, icons, licences and notices. Exclude the example site, tests, starter and private configuration.
+
+The starter test runs Astro’s official creator in an empty directory with a local archive. It checks the installed package, live editing, search, redirects and project paths. The upgrade test needs the original `v0.1.0-alpha.1` Git tag. It compares a customised site before and after migration, exercises package updates and restores the previous dependencies.
+
+## Prepare a release
+
+Check the package name, npm scope ownership and publishing permissions separately from GitHub access. Review the tarball, dependency audit, licence notices and secret scan. Use a new version and a pre-release distribution tag such as `alpha`. Confirm the publishing account’s two-factor or trusted publishing setup and the intended provenance before requesting approval.
+
+After an authorised npm release, check the registry metadata and integrity against the reviewed archive. Install that exact version in a clean project. Follow the repository’s signing and tag verification requirements before creating a matching GitHub pre-release. Test the tagged starter with the public registry before publishing its installation instructions. Deploy the documentation separately, with approval and the last working revision available for rollback.
 
 ## Send a focused pull request
 

@@ -1,58 +1,59 @@
 ---
 title: Installation
-description: Use the official Astro starter command to create a working handbook in a new folder.
+description: Start a handbook with Astro or upgrade the Hermit package in an existing site.
 ---
 
-Create a complete documentation site with Astro’s project creator. The starter contains the theme, a working configuration, an example article and a local illustration.
+> [!NOTE] Alpha.2 preview
+> The package and starter tag below are unpublished. For a site you can install today, follow the [released Alpha.1 guide](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.1/docs/setup/installation.md).
 
-> [!NOTE] Alpha release
-> The [tagged source](https://github.com/dogitect/astro-hermit/tree/v0.1.0-alpha.1) includes the theme and its dependencies’ lockfile. You can use it without installing a separate Hermit package.
+## New site
 
-## Check the requirements
+### Check the requirements
 
-Use [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](https://bun.sh/docs/installation) 1.5.0. You need internet access to download the official project creator and any missing dependencies. Check both versions in a terminal.
+Install [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](https://bun.sh/docs/installation) 1.5.0. Check both versions in a terminal. You need internet access to fetch the starter and its dependencies.
 
 ```sh
 node --version
 bun --version
 ```
 
-## Create a site
+### Create a site
 
-Choose a parent folder with no existing `handbook` directory. Run this command once. Use only a template you trust, because installing dependencies can run installation scripts.
+Once the release is available, choose a folder with no existing `handbook/`. Use a trusted template, as installing dependencies can run scripts.
 
 ```sh
-bun create astro@latest handbook \
-  --template dogitect/astro-hermit#v0.1.0-alpha.1 \
-  --yes --no-git --no-ai
+bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-alpha.2 --yes --no-git --no-ai
 cd handbook
-mv docs docs-example
-cp -R tests/fixtures/starter/. .
-```
-
-Astro creates `handbook/` and Bun installs the dependencies. The command accepts the defaults and skips Git initialisation and AI setup. The last two commands save the example articles under `docs-example/` and copy the one-page handbook into `docs/` with a new `_config.yaml`. They use a POSIX shell and replace the example settings. Run them only when setting up a fresh project. To explore the full documentation instead, skip those two commands.
-
-## Start the preview
-
-```sh
 bun run dev
 ```
 
-The `dev` script runs `astro dev`. Open the address it prints. **Team handbook** should appear above an article and an illustration. If port 4321 is busy, Astro offers another address. Use the new address for your edits.
+The [Astro project creator](https://docs.astro.build/en/install-and-setup/) downloads the tagged starter and installs its dependencies. `@latest` selects the creator. The starter specifies the Astro and Hermit versions. The flags accept defaults and skip Git initialisation and AI setup.
 
-Change a sentence in `docs/index.md` and save it. The browser refreshes the article. Set `site_name` in [`_config.yaml`](/setup/configuration/) to change the name in the header.
+### Start the preview
 
-## Return to the project
+The last command starts the development server. Open the address Astro prints. Look for **Team handbook**. Change a sentence in `docs/index.md` and save it to refresh the article. Set `site_name` in [`_config.yaml`](/setup/configuration/) to change the name in the header.
 
-When checking out an existing site on another computer, run `bun install --frozen-lockfile` in its root, then `bun run dev`. Keep `bun.lock` with the project. You only need the starter when creating a new site or moving to a new theme version.
+### Return to the project
 
-## Upgrade safely
+Keep [your site files](/setup/organising-your-files/) and `bun.lock` together in version control. On another computer, check out the site and run `bun install --frozen-lockfile` in its root. Start each editing session with `bun run dev`. You only need the creator once.
 
-The starter includes the theme source. Updating Astro alone leaves that source unchanged. Keep your working site under version control and record which starter you used.
+## Upgrade an existing site
 
-1. Check [Releases & licence](/community/releases-and-licence/) for a published version and its migration notes.
-2. Create the target version in a separate, empty folder using its installation command. Open the example before moving your content.
-3. Replace the sample article with your `docs/`, bring over your own files from `public/` and apply your settings to the new `_config.yaml`. Compare any changed fields against that version’s reference.
-4. Run `bun run build` and `bun run preview`. Check a saved link, a search and an image under the intended base path. Keep the original directory available until you have verified the replacement.
+If your site came from the Alpha.1 source template, start with the [migration guide](/setup/migration-guide/). For a site already using the package, keep working in the same project.
 
-For a site made with the earlier integration example, transfer the site title to `site_name` and the accent to `theme.accent`. Put the origin in `site_url` and the path in `base`. Change navigation entries to file names relative to `docs/`. Keep the new starter’s internal files.
+### Upgrade safely
+
+1. Save a clean revision including `package.json`, `bun.lock` and `_config.yaml`. Back up local files outside version control. Use a branch for the update.
+2. Read the [release notes](/community/releases-and-licence/). Check the target version’s Node.js requirement, Astro and other peer dependencies, YAML settings and frontmatter. If a migration is required, agree on the changes before proceeding.
+3. Replace `VERSION` below with the exact, published version you reviewed. Update Hermit independently of Astro. Check that the diff contains only the intended package and lockfile changes.
+
+```sh
+bun add @dogitect/astro-hermit@VERSION --exact
+bun run check
+bun run build
+bun run preview
+```
+
+Follow a bookmarked section, search for a page and open an image under the deployment path. Verify any custom styles. Only merge after the checks pass. An ordinary update leaves your articles, assets, settings and site code in place.
+
+If installation, verification or preview fails, stop the server and [restore the previous versions](/setup/migration-guide/#roll-back). Keep the current deployment until you have a verified replacement.

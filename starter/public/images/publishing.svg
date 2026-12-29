@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="156" viewBox="0 0 720 156" role="img" aria-labelledby="title">
+  <title id="title">Astro turns Markdown into static HTML</title>
+  <rect width="720" height="156" fill="#fafbfd"/>
+  <g stroke="#cfd7e2" stroke-width="1.5" fill="#fff">
+    <rect x="30" y="46" width="170" height="64" rx="8"/>
+    <rect x="275" y="46" width="170" height="64" rx="8"/>
+    <rect x="520" y="46" width="170" height="64" rx="8"/>
+  </g>
+  <path fill="none" stroke="#546173" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M215 78h44m-9-9 9 9-9 9m210-9h44m-9-9 9 9-9 9"/>
+  <g fill="#19212d" font-family="Inter,system-ui,sans-serif" font-weight="500" font-size="22" text-anchor="middle">
+    <text x="115" y="86">Markdown</text>
+    <text x="360" y="86">Astro</text>
+    <text x="605" y="86">Static HTML</text>
+  </g>
+</svg>

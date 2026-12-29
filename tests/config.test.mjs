@@ -27,7 +27,7 @@ test('one validated YAML document supplies the defaults and the native Astro int
     site.nav.map((g) => [g.label, g.items.length]),
     [
       ['Getting started', 4],
-      ['Setup', 4],
+      ['Setup', 5],
       ['Reference', 15],
       ['Community', 5],
     ],
@@ -54,6 +54,7 @@ test('one validated YAML document supplies the defaults and the native Astro int
     'setup/configuration.md',
     'setup/organising-your-files.md',
     'setup/deployment.md',
+    'setup/migration-guide.md',
   ]);
   assert.deepEqual(site.nav[3].items, [
     'community/contributing.md',
@@ -65,7 +66,7 @@ test('one validated YAML document supplies the defaults and the native Astro int
   assert.equal(site.theme.accent, 'blue');
   assert.equal(site.theme.language, 'en-GB');
   assert.ok(!site.licence);
-  const starter = readSite(new URL('./fixtures/starter/_config.yaml', import.meta.url));
+  const starter = readSite(new URL('../starter/_config.yaml', import.meta.url));
   assert.equal(starter.site_name, 'Team handbook');
   assert.equal(starter.nav, undefined);
 });
@@ -245,10 +246,7 @@ test('every YAML site example passes the actual reader and integration', async (
     }
   }
   const config = examples.filter(([name]) => name === 'setup/configuration.md');
-  assert.deepEqual(
-    parse(config[0][1]),
-    parse(readFileSync('tests/fixtures/starter/_config.yaml', 'utf8')),
-  );
+  assert.deepEqual(parse(config[0][1]), parse(readFileSync('starter/_config.yaml', 'utf8')));
   const keys = new Set(config.slice(1).flatMap(([, src]) => Object.keys(parse(src))));
   assert.deepEqual(
     [...keys],

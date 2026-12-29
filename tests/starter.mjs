@@ -1,82 +1,63 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-// A local create-astro test fixture. Never include this archive in the Pages build.
-const root = fileURLToPath(new URL('../', import.meta.url));
-const scratch = mkdtempSync(join(tmpdir(), 'hermit-template-'));
-const starter = join(scratch, 'starter');
-const output = resolve(root, 'dist/astro-hermit-starter.tgz');
-try {
-  cpSync(join(root, 'tests/fixtures/starter'), starter, { recursive: true });
-  for (const path of [
-    '.gitignore',
-    'bun.lock',
-    'LICENSE',
-    'THIRD_PARTY_NOTICES.md',
-    'astro.config.mjs',
-    'tsconfig.json',
-    'src',
-    'theme',
-    'public/images/publishing.svg',
-  ]) {
-    cpSync(join(root, path), join(starter, path), { recursive: true });
-  }
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  const { name, version, engines, packageManager, dependencies, devDependencies, scripts } = pkg;
-  const { dev, build, preview } = scripts;
-  const manifest = {
-    name,
-    version,
-    private: true,
-    type: 'module',
-    engines,
-    packageManager,
-    overrides: pkg.overrides,
-    scripts: { dev, build, preview },
-    dependencies: { ...dependencies, astro: devDependencies.astro },
-    devDependencies: Object.fromEntries(
-      Object.entries(devDependencies).filter(
-        ([key]) => key.startsWith('@types/') || key === 'typescript',
-      ),
-    ),
-  };
-  writeFileSync(join(starter, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
-  const run = (command, args, cwd) =>
-    execFileSync(command, args, {
-      cwd,
+// Keep both archives outside the checkout, including the site's dist directory.
+export function packStarter(directory, origin) {
+  const [pkg] = JSON.parse(
+    execFileSync('npm', ['pack', './theme', '--json', '--pack-destination', directory], {
       encoding: 'utf8',
       timeout: 60000,
-      env: { ...process.env, COPYFILE_DISABLE: '1' },
-    });
-  run('bun', ['install', '--lockfile-only', '--offline', '--ignore-scripts'], starter);
-  run('tar', ['-czf', output, 'starter'], scratch);
-  const files = run('tar', ['-tzf', output], root).split('\n').filter(Boolean);
-  for (const item of [
+    }),
+  );
+  const paths = pkg.files.map((file) => file.path);
+  for (const file of [
+    'config.mjs',
+    'config.d.mts',
+    'content.mjs',
+    'content.d.mts',
+    'dist/config.d.mts',
+    'dist/markdown.mjs',
+    'pages/[...slug].astro',
+    'pages/search.json.ts',
+    'pages/3xx.astro',
+    'styles/base.css',
+    'LICENSE',
+    'icons/LICENSE',
+    'THIRD_PARTY_NOTICES.md',
+  ])
+    assert.ok(paths.includes(file), file);
+  for (const path of paths) {
+    assert.doesNotMatch(
+      path,
+      /(^|\/)(?:\.\.?[^/]+|node_modules|docs|tests|starter|public|bun\.lock|.*\.(?:tgz|png|zip|map|pem))(\/|$)/,
+    );
+  }
+  assert.ok(!paths.includes('dist/config.mjs'));
+  assert.equal(pkg.name, '@dogitect/astro-hermit');
+  assert.deepEqual(readFileSync('theme/LICENSE'), readFileSync('LICENSE'));
+  const starter = join(directory, 'starter');
+  for (const file of [
+    '.gitignore',
+    'README.md',
     '_config.yaml',
     'docs/index.md',
-    'src/content.config.ts',
-    'astro.config.mjs',
-    'theme/config.mjs',
-    'package.json',
-    'bun.lock',
     'public/images/publishing.svg',
-  ]) {
-    assert.ok(files.includes('starter/' + item), item);
-  }
-  assert.ok(
-    files.every(
-      (f) =>
-        f.startsWith('starter/') &&
-        !/(?:^|\/)(?:node_modules|\.git|\.astro|\.env[^/]*|dist|tests|\.DS_Store|(\._.*))(?:\/|$)/.test(
-          f,
-        ),
-    ),
-  );
-  console.log('Local create-astro fixture ready at', output);
-} finally {
-  rmSync(scratch, { recursive: true, force: true });
+    'astro.config.mjs',
+    'src/content.config.ts',
+    'tsconfig.json',
+  ])
+    cpSync(join('starter', file), join(starter, file));
+  const manifest = JSON.parse(readFileSync('starter/package.json', 'utf8'));
+  assert.equal(manifest.dependencies[pkg.name], pkg.version);
+  // The only substitution is the source of the as-yet unpublished dependency.
+  manifest.dependencies[pkg.name] = origin + '/' + pkg.filename;
+  writeFileSync(join(starter, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
+  const archive = 'starter.tgz';
+  execFileSync('tar', ['-czf', archive, 'starter'], {
+    cwd: directory,
+    env: { ...process.env, COPYFILE_DISABLE: '1' },
+  });
+  return { archive, pkg };
 }

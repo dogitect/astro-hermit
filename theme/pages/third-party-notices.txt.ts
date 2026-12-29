@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import notices from '../../THIRD_PARTY_NOTICES.md?raw';
+import notices from '../THIRD_PARTY_NOTICES.md?raw';
 import icons from '../icons/LICENSE?raw';
 
+declare const __HERMIT_MODULE_URL__: string;
+
 export function GET() {
-  const require = createRequire(import.meta.url);
+  const require = createRequire(__HERMIT_MODULE_URL__);
   const fonts = ['@fontsource-variable/inter', '@fontsource/ibm-plex-mono'].map((name) =>
     readFileSync(require.resolve(name + '/LICENSE'), 'utf8'),
   );

@@ -13,25 +13,20 @@ import { contrast, palette, previewAccents } from '../theme/lib/palette.mjs';
 const example = readSite(new URL('../_config.yaml', import.meta.url));
 const repository = { url: 'https://github.com/dogitect/astro-hermit' };
 const profile = await mkdtemp(join(tmpdir(), 'hermit-chrome-'));
+// An optional clean starter installation exercises the tarball with the full article suite.
+const consumer = resolve(process.argv[2] ?? '.');
 const problems = [];
 let context;
 
 // Build in a disposable site so no test changes the live configuration or preview.
 async function verifySite(options, run, files) {
-  await mkdir('.astro', { recursive: true });
-  const root = await mkdtemp(resolve('.astro', 'reader-'));
+  await mkdir(join(consumer, '.astro'), { recursive: true });
+  const root = await mkdtemp(join(consumer, '.astro', 'reader-'));
   let server;
   try {
-    for (const name of [
-      'theme',
-      'src',
-      'public',
-      'package.json',
-      'astro.config.mjs',
-      'tsconfig.json',
-      'THIRD_PARTY_NOTICES.md',
-    ]) {
-      await cp(name, join(root, name), { recursive: true });
+    for (const name of ['src', 'public', 'package.json', 'astro.config.mjs', 'tsconfig.json']) {
+      const source = name === 'public' ? name : join(consumer, name);
+      await cp(source, join(root, name), { recursive: true });
     }
     if (files) {
       for (const [name, content] of Object.entries(files)) {
@@ -43,11 +38,15 @@ async function verifySite(options, run, files) {
     const settings =
       options === example ? await readFile('_config.yaml', 'utf8') : stringify(options);
     await writeFile(join(root, '_config.yaml'), settings);
-    execFileSync(process.execPath, [resolve('node_modules/astro/bin/astro.mjs'), 'build'], {
-      cwd: root,
-      timeout: 90000,
-      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
-    });
+    execFileSync(
+      process.execPath,
+      [resolve(consumer, 'node_modules/astro/bin/astro.mjs'), 'build'],
+      {
+        cwd: root,
+        timeout: 90000,
+        env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
+      },
+    );
     const projectConfig = await readFile(join(root, 'astro.config.mjs'), 'utf8');
     server = await preview({
       root,
@@ -159,7 +158,7 @@ async function visitArticles(page, address, width) {
   assert.equal(response.status(), 200);
   const entries = await response.json();
   const pages = entries.filter((row) => !row.section);
-  assert.equal(pages.length, 28);
+  assert.equal(pages.length, 29);
   assert.equal(pages[3].title, 'Writing documentation');
   assert.equal(pages[3].group, 'Getting started');
   assert.equal(pages[3].url, new URL('getting-started/writing-documentation/', address).pathname);
@@ -201,7 +200,7 @@ async function visitArticles(page, address, width) {
     ids.set(url, new Set(state.ids));
     for (const link of state.links) targets.add(link);
   }
-  assert.equal(ids.size, 28);
+  assert.equal(ids.size, 29);
   for (const link of targets) {
     const { pathname, hash } = new URL(link);
     if (!ids.has(pathname)) {
@@ -838,7 +837,7 @@ try {
       (await gettingStarted.first().boundingBox()).height,
     );
     assert.equal(await page.locator('.nav-group').nth(2).locator('a .icon').count(), 15);
-    assert.equal(await page.locator('.nav-group a').count(), 28);
+    assert.equal(await page.locator('.nav-group a').count(), 29);
     assert.equal(await page.locator('.bar .repository').getAttribute('href'), repository.url);
     assert.ok(
       await page.locator('.bar').evaluate((bar) => {

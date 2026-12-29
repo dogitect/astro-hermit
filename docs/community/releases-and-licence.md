@@ -13,7 +13,7 @@ The notice shown at the end of an article describes that article. Set the [artic
 
 ## Identify a version
 
-Use the [release list](https://github.com/dogitect/astro-hermit/releases) to read the notes for a published version and [Git tags](https://github.com/dogitect/astro-hermit/tags) to find the corresponding source. This documentation describes [v0.1.0-alpha.1](https://github.com/dogitect/astro-hermit/releases/tag/v0.1.0-alpha.1). It is a pre-release. Keep the tag in your installation command if you need to reproduce this version.
+Check the [release list](https://github.com/dogitect/astro-hermit/releases) for published versions and [Git tags](https://github.com/dogitect/astro-hermit/tags) for the corresponding source. A starter tag identifies the files you began with. For a package-based site, check `@dogitect/astro-hermit` in `bun.lock` for the version you actually build with.
 
 In a local clone of the Hermit repository, these commands show the current commit and any tags that refer to it.
 
@@ -25,11 +25,21 @@ git status --short
 
 If the second command prints nothing, use the commit identifier when [reporting a problem](/community/report-a-bug/). If the last command lists changes, mention the relevant local edits too. In a separate site repository, record the Hermit version you installed alongside your own site revision.
 
+## Version notes
+
+### 0.1.0-alpha.2 · unpublished candidate
+
+The starter contains one page and the files that connect it to Astro. Bun installs the theme as a versioned integration. You can change the theme version without recreating the project. The Markdown folder, YAML keys, frontmatter and public paths carry over from Alpha.1. Existing source sites need a [one-off migration](/setup/migration-guide/).
+
+### 0.1.0-alpha.1 · published pre-release
+
+The [first alpha](https://github.com/dogitect/astro-hermit/releases/tag/v0.1.0-alpha.1) ships the theme source and example site together. Its [original instructions](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.1/docs/setup/installation.md) still apply to that tag.
+
 ## Plan an upgrade
 
-1. Record the working version and save your current configuration, Markdown and assets in version control.
+1. Record the working version and save your manifest, lockfile, configuration, Markdown and assets in version control.
 2. Read the release notes between that version and your target. Check for changes to runtime requirements, configuration fields and paths.
-3. Follow the [installation and upgrade instructions](/setup/installation/) in a working copy.
+3. Follow the [upgrade instructions](/setup/installation/#upgrade-an-existing-site) in a working copy.
 4. Build and preview the site. Open a bookmarked section, search for a known page and check a nested image under the published base path.
 
 Keep the previous working revision available until those checks pass. If a new release changes a documented behaviour unexpectedly, share both versions and the smallest example that shows the difference.

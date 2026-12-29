@@ -1,6 +1,6 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
-import { docsSchema } from '../theme/content.mjs';
+import { docsSchema } from '@dogitect/astro-hermit/content';
 
 export const collections = {
   docs: defineCollection({

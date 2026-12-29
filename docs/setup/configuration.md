@@ -3,7 +3,7 @@ title: Configuration
 description: Look up each setting in _config.yaml, preview a colour and control the order of your pages.
 ---
 
-Edit `_config.yaml` at the top of the project, beside `package.json`. Hermit reads it when Astro starts or rebuilds. Save the file to refresh the development site. The settings below follow the order in the example.
+Edit `_config.yaml` at the top of the project, beside `package.json`. The starter’s `astro.config.mjs` reads this file through the Hermit integration and passes the site address, base path and redirects to Astro. Save the YAML file to refresh the development site. Keep it with your articles when you [upgrade the theme](/setup/installation/#upgrade-an-existing-site).
 
 ## A working starting point
 
@@ -184,7 +184,7 @@ search: false
 
 ## repo_url
 
-An optional string in the form `https://github.com/owner/repository`. Omit it to remove the repository display. When enabled, the build or development server requests public counts and the latest release from GitHub using the repository name alone. An unavailable value appears as a dash. The repository link still works.
+An optional string in the form `https://github.com/owner/repository`. The starter omits it. Supply your own public repository to display the link. The build or development server requests public counts and the latest release from GitHub using the repository name alone. An unavailable value appears as a dash. The repository link still works.
 
 ```yaml title="_config.yaml"
 repo_url: https://github.com/dogitect/astro-hermit

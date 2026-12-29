@@ -1,6 +1,7 @@
 ---
 import { config, type DocumentPage } from '../lib/library';
 import { gitDate } from '../lib/metadata.mjs';
+declare const __HERMIT_PROJECT_ROOT__: string;
 interface Props {
   current: DocumentPage;
   pages: DocumentPage[];
@@ -12,7 +13,8 @@ const next = pages[index + 1];
 const { data, filePath } = current.entry;
 const copyright = data.copyright === undefined ? config.copyright : data.copyright;
 const licence = data.licence === undefined ? config.licence : data.licence;
-const date = config.last_updated && (data.updated ?? (filePath && gitDate(filePath)));
+const date =
+  config.last_updated && (data.updated ?? (filePath && gitDate(filePath, __HERMIT_PROJECT_ROOT__)));
 ---
 
 {(previous || next) && (
