@@ -65,8 +65,9 @@ jobs:
           bun install --frozen-lockfile
           bun audit
           bun audit --prod
-          bun run tsc --noEmit
+          # Astro check generates .astro/types.d.ts for tsc in a clean checkout.
           bun run check
+          bun run tsc --noEmit
           bun run test
           bun run build
       - name: Exercise the reader, packed starter and upgrade paths
