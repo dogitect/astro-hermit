@@ -213,7 +213,8 @@ redirects: { /old/: /guide/ }
 
   // A local version-only rehearsal, never a claim that a second package was published.
   const candidateVersion = pkg.version;
-  pkg.version += '.rehearsal';
+  const [major, minor, patch] = candidateVersion.split('-')[0].split('.');
+  pkg.version = `${major}.${minor}.${Number(patch) + 1}-rehearsal.0`;
   writeFileSync(manifest, JSON.stringify(pkg));
   bun('add', pack('./package', '--ignore-scripts'), '--exact', '--ignore-scripts');
   assert.equal(version(name), pkg.version);

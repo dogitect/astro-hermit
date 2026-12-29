@@ -1,0 +1,211 @@
+name: Release Astro Hermit
+
+on:
+  push:
+    tags: ['v*.*.*']
+  # A manual run on main rehearses the checks without any publication permissions.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: hermit-${{ github.event_name }}
+  cancel-in-progress: false
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  check:
+    if: >-
+      github.repository == 'dogitect/astro-hermit' &&
+      ((github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      object: ${{ steps.signature.outputs.object }}
+      digest: ${{ steps.archive.outputs.digest }}
+      artifact: ${{ steps.archive.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the signed tag and commit against the maintainer fingerprint
+        id: signature
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            test "v$(jq -er .version theme/package.json)" = "$GITHUB_REF_NAME"
+            bash .github/release/verify-tag.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
+          else
+            tag=$(git describe --abbrev=0 --match 'v*.*.*')
+            bash .github/release/verify-tag.sh "$tag" "$(git rev-parse "$tag^{commit}")"
+          fi
+      - name: Check the remote annotated tag and peeled commit
+        if: github.event_name == 'push'
+        env:
+          TAG_OBJECT: ${{ steps.signature.outputs.object }}
+        run: bash .github/release/check-remote.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - name: Check the project and dependency advisories
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          bun install --frozen-lockfile
+          bun audit
+          bun audit --prod
+          bun run tsc --noEmit
+          bun run check
+          bun run test
+          bun run build
+      - name: Exercise the reader, packed starter and upgrade paths
+        env:
+          HERMIT_TESTED_ARCHIVE: ${{ runner.temp }}/hermit.tgz
+        run: |
+          set -euo pipefail
+          bun run test:browser
+          npm pack ./theme --dry-run
+          node tests/starter-browser.mjs
+          node tests/upgrade.mjs
+      - name: Inspect the tested archive and scan for secrets
+        id: archive
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf "$RUNNER_TEMP/hermit.tgz" -C "$RUNNER_TEMP/unpacked"
+          cmp theme/package.json "$RUNNER_TEMP/unpacked/package/package.json"
+          curl -fsSL --retry 2 --max-time 60 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/leaks.tgz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/leaks.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/leaks.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner
+          "$RUNNER_TEMP/gitleaks" dir "$RUNNER_TEMP/unpacked" --redact --no-banner
+          "$RUNNER_TEMP/gitleaks" dir dist --redact --no-banner
+          echo "digest=$(sha256sum "$RUNNER_TEMP/hermit.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "artifact=theme-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Check both registries without modifying them
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/release/registries.mjs --check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: ${{ steps.archive.outputs.artifact }}
+          path: ${{ runner.temp }}/hermit.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.check.outputs.artifact }}
+          path: ${{ runner.temp }}
+      - name: Confirm the tag has not moved
+        env:
+          TAG_OBJECT: ${{ needs.check.outputs.object }}
+        run: bash .github/release/check-remote.sh
+      - name: Publish via npm OIDC and GitHub Packages and compare both downloads
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA256: ${{ needs.check.outputs.digest }}
+        run: |
+          test "$(npm --version)" = 11.21.3
+          node .github/release/registries.mjs
+
+  starter:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - name: Create and build a new handbook from the public tag and npm
+        run: |
+          set -euo pipefail
+          bun create astro@latest handbook --template "dogitect/astro-hermit/starter#$GITHUB_REF_NAME" --yes --no-git --no-ai
+          cd handbook
+          test "$(jq -er .version node_modules/@dogitect/astro-hermit/package.json)" = "${GITHUB_REF_NAME#v}"
+          bun install --frozen-lockfile
+          bun audit
+          bun run check
+          bun run build
+          test -s dist/index.html
+          test -s dist/search.json
+          test -s dist/404.html
+
+  release:
+    needs: [check, starter]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify the existing tag and publish the matching release
+        env:
+          TAG_OBJECT: ${{ needs.check.outputs.object }}
+          SHA256: ${{ needs.check.outputs.digest }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          bash .github/release/check-remote.sh
+          tag=$GITHUB_REF_NAME
+          flags=(--latest)
+          prerelease=false
+          if [[ "$tag" == *-* ]]; then flags=(--prerelease --latest=false); prerelease=true; fi
+          curl -fsS --max-time 30 'https://registry.npmjs.org/@dogitect%2fastro-hermit' | jq -e --arg v "${tag#v}" '."dist-tags".latest == $v'
+          code=$(curl -sS --max-time 30 -H "Authorization: Bearer $GH_TOKEN" -o /dev/null -w '%{http_code}' "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$tag")
+          if [[ "$code" == 404 ]]; then
+            gh release create "$tag" --verify-tag --target "$GITHUB_SHA" --title "$tag" "${flags[@]}" --generate-notes \
+              --notes "Install [@dogitect/astro-hermit@${tag#v}](https://www.npmjs.com/package/@dogitect/astro-hermit/v/${tag#v}) from npm or [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Archive SHA-256 \`$SHA256\`."
+          elif [[ "$code" != 200 ]]; then
+            echo "Release lookup returned HTTP $code" >&2
+            exit 1
+          fi
+          gh release view "$tag" --json tagName,isDraft,isPrerelease,targetCommitish,body | jq -e \
+            --arg tag "$tag" --arg sha "$GITHUB_SHA" --arg digest "$SHA256" --argjson pre "$prerelease" \
+            '.tagName == $tag and .targetCommitish == $sha and (.isDraft | not) and .isPrerelease == $pre and (.body | contains($digest))'
+
+  pages:
+    needs: [check, release]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      tag-object: ${{ needs.check.outputs.object }}

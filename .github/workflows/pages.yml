@@ -2,6 +2,11 @@ name: Publish documentation
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag-object:
+        required: true
+        type: string
 
 permissions: {}
 
@@ -11,9 +16,13 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'push' && github.ref_type == 'tag' && inputs.tag-object != '')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      index: ${{ steps.digest.outputs.index }}
     permissions:
       contents: read
       pages: read
@@ -22,6 +31,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Recheck the release tag
+        if: github.event_name == 'push'
+        env:
+          TAG_OBJECT: ${{ inputs.tag-object }}
+        run: bash .github/release/check-remote.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -45,6 +59,8 @@ jobs:
           writeFileSync('_config.yaml', site.toString());
           NODE
       - run: bun run build
+      - id: digest
+        run: echo "index=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/
@@ -60,5 +76,25 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Stop a stale deployment on a partial re-run
+        if: github.event_name == 'push'
+        env:
+          TAG_OBJECT: ${{ inputs.tag-object }}
+        run: |
+          set -euo pipefail
+          ref="refs/tags/$GITHUB_REF_NAME"
+          test "$(git ls-remote --exit-code https://github.com/dogitect/astro-hermit.git "$ref" | cut -f1)" = "$TAG_OBJECT"
+          curl -fsS --max-time 30 'https://registry.npmjs.org/@dogitect%2fastro-hermit' | jq -e --arg v "${GITHUB_REF_NAME#v}" '."dist-tags".latest == $v'
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+      - name: Confirm the public entry page matches this build
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+          DIGEST: ${{ needs.build.outputs.index }}
+        run: |
+          set -euo pipefail
+          for delay in 0 5 10 20 30 60; do
+            sleep "$delay"
+            if curl -fsSL --max-time 30 "$URL" -o index.html && echo "$DIGEST  index.html" | sha256sum -c -; then exit 0; fi
+          done
+          exit 1

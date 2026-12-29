@@ -121,11 +121,33 @@ The starter test runs Astro’s official creator in an empty directory with a lo
 
 ## Prepare a release
 
-Check the package name, npm scope ownership and publishing permissions separately from GitHub access. Review the tarball, dependency audit, licence notices and secret scan. Use a new version and a pre-release distribution tag such as `alpha`. Confirm the publishing account’s two-factor or trusted publishing setup and the intended provenance before requesting approval.
+A new signed version tag starts the [release workflow](https://github.com/dogitect/astro-hermit/actions/workflows/release.yml). Pushing the tag authorises publication and deployment. Running this workflow manually on `main` only rehearses the checks. It cannot publish a package, create a release or deploy Pages.
 
-After an authorised npm release, check the registry metadata and integrity against the reviewed archive. Install that exact version in a clean project. Follow the repository’s signing and tag verification requirements before creating a matching GitHub pre-release. Test the tagged starter with the public registry before publishing its installation instructions. Deploy the documentation separately, with approval and the last working revision available for rollback.
+### Prepare the revision
 
-To mirror an approved release to GitHub Packages, run [Publish to GitHub Packages](https://github.com/dogitect/astro-hermit/actions/workflows/packages.yml) on the verified version tag. Supply the reviewed archive’s full `sha512-…` integrity value. The workflow downloads the npm archive, checks it against the tag and digest, then compares the GitHub download byte for byte. It mirrors the `alpha` and `latest` tags that point to this version on npm. Check the package’s visibility separately. [GitHub’s npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication even for public packages. The starter uses the public npm registry.
+Choose a new version greater than the published versions. Use `x.y.z` or append `-alpha.n`, `-beta.n` or `-rc.n`. Update `theme/package.json`, the exact dependency in `starter/package.json`, the workspace lockfile, the starter commands and the version notes together. Review the packed files, dependencies, licences and secret scan. Run the checks above before signing.
+
+Sign the release commit locally with the configured GPG identity. Verify it against the maintainer’s full signing fingerprint. From the reviewed `main` revision, prepare an annotated tag and check its signature and target before pushing.
+
+```sh
+set -e
+tag="v$(node -p "require('./theme/package.json').version")"
+git verify-commit HEAD
+git tag -s "$tag" -m "Astro Hermit $tag" HEAD
+git verify-tag "$tag"
+test "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)"
+git push --atomic origin main "refs/tags/$tag"
+```
+
+### Check publication
+
+The runner verifies the signed tag and commit against the pinned signing fingerprint and checks that the commit belongs to `main`. It checks the remote tag object and commit again before publication. Only the archive installed by the starter test can be published.
+
+The `npm-publish` environment accepts version tags. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) must authorise direct publishing and distribution tags for `dogitect/astro-hermit`, `release.yml` and this exact environment. The workflow uses npm OIDC with provenance and a short-lived GitHub token for [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Keep the private signing key on the maintainer’s machine.
+
+Every release advances `latest` in both registries. A pre-release also advances its channel, such as `alpha`. GitHub marks these releases as pre-releases. After both downloads match the tested archive and the tags agree, the workflow builds a new handbook from the public tag, creates the GitHub Release and deploys the tagged site to Pages. It checks the public home page against the build.
+
+If a step fails, inspect the first failure and re-run the failed jobs on the same tag. Publication across registries can finish on one side first. An identical existing version is reused. A different archive, a newer version or conflicting unrelated tags stop the release. Never move the tag or overwrite a published version. If the package itself needs a fix, prepare a new version.
 
 ## Send a focused pull request
 

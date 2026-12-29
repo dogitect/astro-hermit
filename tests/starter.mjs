@@ -37,6 +37,10 @@ export function packStarter(directory, origin) {
   assert.ok(!paths.includes('dist/config.mjs'));
   assert.equal(pkg.name, '@dogitect/astro-hermit');
   assert.deepEqual(readFileSync('theme/LICENSE'), readFileSync('LICENSE'));
+  // CI publishes the exact archive installed by this test, without repacking it.
+  if (process.env.HERMIT_TESTED_ARCHIVE) {
+    cpSync(join(directory, pkg.filename), process.env.HERMIT_TESTED_ARCHIVE);
+  }
   const starter = join(directory, 'starter');
   for (const file of [
     '.gitignore',
