@@ -10,8 +10,8 @@ This repository contains an Astro documentation theme and the Markdown site that
 
 ## Issue records
 
-- Use the GitHub CLI exclusively for issues, including searches, creation, updates, assignment, labels and closure. Use `gh issue`, `gh label` or `gh api`. Never use the GitHub connector, browser or a direct HTTP fallback. If the CLI is blocked, stop the affected operation and report the gap.
-- For authorised work records, verify the account, repository and visibility. Search open and closed issues before creating one. Assign new issues to `dogitect` by default, apply relevant existing labels and read back the sidebar. Preserve other assignments and labels during updates.
+- Use `gh` for all supported GitHub operations, including `gh api` where needed. Use it exclusively for issues and work tracking. If blocked, report the gap without switching clients. Keep commits, tags, pushes and signature checks in local Git and GPG.
+- For authorised work records, verify the account, repository and visibility. Search open and closed issues before creating one. Use `gh issue create` with `--assignee dogitect` by default, relevant existing labels via `--label` and the repository's native issue type via `--type`. Use `gh issue edit` to fill gaps while preserving unrelated fields. Read back assignees, labels, type and state after each write. Report unavailable fields.
 - Record the goal, scope, reproduction steps and acceptance criteria. Add progress, decisions, actual checks, commits, release and deployment evidence as they become available. Mark historical reconstructions as retrospective. Close as completed only with authorisation and verified delivery.
 
 ## Structure
@@ -46,6 +46,6 @@ Use the exact tag as the GitHub title, for example `v0.1.0-alpha.2`. Write the s
 1. `## New Features` covers new capabilities and designs only. Omit it when empty.
 2. `## What's Changed` covers improvements, fixes and upgrade steps. In both sections write `- Description by @handle in #5` using the real issue number for the work in `dogitect/astro-hermit`. Confirm the scope with `gh`. A pull request number, commit ID or `HEAD` cannot substitute for an issue. If the record is missing, resolve tracking authority before proceeding.
 3. `## New Contributors` is optional. Check earlier history and list each verified first-time contributor as `- @handle`. Put their first contribution first among their credited changes.
-4. Keep each person's first credit as a native mention, for example `by @dogitect in #5`. Actions renders repeat credits as ordinary profile links. Check that GitHub shows one native Contributors panel with the credited accounts below the notes. Omit manual lists, other links, package footers, comparisons and digests. Retain the package and notes integrity checks in Actions.
+4. Use native `@handle` mentions for every credit, including repeat appearances and New Contributors. Check that GitHub lists each credited account once in the native Contributors panel below the notes. Omit manual lists, extra links, package footers, comparisons and digests. Retain the package and notes integrity checks in Actions.
 
 For authorised historical edits, use each version’s own tag range. Save the original record, edit the existing body in place and read it back. Preserve the Release ID, tag, target, publication date, status and assets. Keep commit and archive evidence in the corresponding authorised issue.

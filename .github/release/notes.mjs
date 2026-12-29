@@ -24,10 +24,6 @@ function readIssue(number) {
   return JSON.parse(data);
 }
 
-function profile(handle) {
-  return `[**${handle}**](https://github.com/${handle.slice(1)})`;
-}
-
 function checkProse(text) {
   assert.doesNotMatch(
     text.replace(/`@[\w.-]+\/[\w.-]+`/g, ''),
@@ -54,7 +50,7 @@ export async function renderNotes({ body, tag, previous }, lookup = readIssue) {
   checkProse(summary);
   const notes = [summary];
   const verified = new Set();
-  const contributors = new Map();
+  const firstIssue = new Map();
   const seen = new Set();
   let section;
   for (const line of lines) {
@@ -74,8 +70,8 @@ export async function renderNotes({ body, tag, previous }, lookup = readIssue) {
     seen.add(key);
     if (section === newcomers) {
       const name = /^- (@\S+)$/.exec(line)?.[1]?.toLowerCase();
-      assert.ok(contributors.has(name), 'Each new contributor must have a credited change');
-      notes.push(`- ${profile(name)} made their first contribution in ${contributors.get(name)}`);
+      assert.ok(firstIssue.has(name), 'Each new contributor must have a credited change');
+      notes.push(`- ${name} made their first contribution in ${firstIssue.get(name)}`);
       continue;
     }
     const entry = /^- (.+) by (@[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?) in #(\d+)$/i.exec(line);
@@ -92,10 +88,8 @@ export async function renderNotes({ body, tag, previous }, lookup = readIssue) {
       assert.equal(issue.html_url, `https://github.com/${repo}/issues/${number}`);
       verified.add(number);
     }
-    // GitHub builds its Contributors panel from native mentions. One per person is enough.
-    const firstCredit = !contributors.has(name);
-    if (firstCredit) contributors.set(name, `#${number}`);
-    notes.push(`- ${description} by ${firstCredit ? name : profile(name)} in #${number}`);
+    if (!firstIssue.has(name)) firstIssue.set(name, `#${number}`);
+    notes.push(`- ${description} by ${name} in #${number}`);
   }
   assert.ok(notes.includes(changes), `Missing ${changes}`);
   assert.ok(notes.at(-1), `Empty section: ${section}`);

@@ -155,7 +155,7 @@ Write one short opening paragraph in British English. Keep the paragraph and eac
 - End each bullet with the contributor’s GitHub handle and the issue that records the change. For example, use `gh issue view 8 --repo dogitect/astro-hermit` to check the scope of the automation work. Two outcomes from the same task can share a number.
 - Both the local preview and Actions use the GitHub CLI to verify each number. A missing issue, a pull request, a commit ID or a failed lookup stops the release. Resolve missing records with the maintainer before signing.
 - If someone contributed for the first time, confirm that against earlier history. Add `## New Contributors` after the changes with one `- @handle` line per person. The first entry credited to that handle supplies the link, so list their first contribution first.
-- Use plain `@handle` in every change in the commit. Actions keeps the first mention of each person so GitHub can show their avatar under **Contributors**. It turns later credits into profile links. Leave out manual contributor lists, other links, package and changelog footers and checksums. Actions checks the package and notes against their own SHA-256 digests internally.
+- Use plain `@handle` for every credit, including repeated names and **New Contributors**. GitHub uses these mentions to show each person’s avatar once under **Contributors**. Leave out manual contributor lists, extra links, package and changelog footers and checksums. Actions checks the package and notes against their own SHA-256 digests internally.
 
 ### Sign and push
 
@@ -204,7 +204,9 @@ If a job fails, inspect the first failure. After a transient failure, retry only
 
 ## Send a focused pull request
 
-Maintainers use the GitHub CLI for all issue operations. Before creating an authorised work record, search open and closed issues for the same task. Assign the record to `dogitect` by default, apply relevant existing labels and check the result with `gh issue view`. Describe the goal, how to reproduce the behaviour and what would count as a fix. Add verification results and links to the relevant commits and release. Mark retrospective records explicitly.
+Maintainers use the GitHub CLI for all issue operations. Before creating an authorised work record, search open and closed issues for the same task. Use `gh issue create` with `--assignee dogitect` by default. Select existing labels with `--label` and set the native issue type separately with `--type`. Use `gh issue edit` to fill missing fields. Verify each change with `gh issue view` and report any unavailable fields.
+
+Describe the goal, how to reproduce the behaviour and what would count as a fix. Add verification results and links to the relevant commits and release. Mark retrospective records explicitly.
 
 Review your diff for unrelated changes, personal paths, credentials and generated output. Use a short English commit subject such as `docs: clarify the preview command`. Read the signing and verification instructions in `AGENTS.md` at the root of your checkout.
 

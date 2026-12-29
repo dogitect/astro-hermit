@@ -123,7 +123,7 @@ test('an inline scoped package name can appear without creating a mention', asyn
   assert.ok(notes.startsWith('With `@dogitect/astro-hermit` you can'));
 });
 
-test('mention each contributor once across sections and link repeat credits to their profile', async () => {
+test('use native mentions for repeat credits and cite the first issue for newcomers', async () => {
   const body = `You can print your handbook.
 
 ## New Features
@@ -146,13 +146,9 @@ test('mention each contributor once across sections and link repeat credits to t
   assert.deepEqual(checked, ['12', '13']);
   assert.match(notes, /- Export a PDF by @sam in #12/);
   assert.match(notes, /- Restore page numbers by @jay in #13/);
-  assert.ok(notes.includes('- Keep table headings by [**@sam**](https://github.com/sam) in #13'));
-  assert.doesNotMatch(notes, /^#+ Contributors$/m);
-  assert.ok(
-    notes.endsWith(
-      '## New Contributors\n\n- [**@sam**](https://github.com/sam) made their first contribution in #12',
-    ),
-  );
+  assert.match(notes, /- Keep table headings by @sam in #13/);
+  assert.doesNotMatch(notes, /^#+ Contributors$|https?:\/\//m);
+  assert.ok(notes.endsWith('## New Contributors\n\n- @sam made their first contribution in #12'));
 });
 
 test('a PR, another repository, an unexpected number or a failed lookup blocks publication', async () => {
@@ -187,6 +183,7 @@ test('reject legacy references, extra links and malformed sections', async () =>
       inputs.body.replace('#12', ref),
     ),
     inputs.body.replace('Keep', '[Keep](https://example.org)'),
+    inputs.body.replace('@jay', '[**@jay**](https://github.com/jay)'),
     inputs.body.replace('You', 'Archive SHA-256 abc. You'),
     inputs.body + '\n## New Contributors\n- @uncredited',
     inputs.body + '\n### Contributors\n@jay',
