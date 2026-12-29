@@ -93,7 +93,7 @@ A build contains `dist/index.html`, `dist/404.html`, generated article directori
 
 ## Check the result
 
-Stop the development server when you finish editing. Run the project checks from the repository root.
+Stop the development server when you finish editing. Run the project checks from the repository root. The release tests use Bash and `jq`. They simulate Git, the GitHub CLI and signing offline.
 
 ```sh title="Terminal"
 bun run check
@@ -121,22 +121,22 @@ The starter test runs Astro’s official creator in an empty directory with a lo
 
 ## Prepare a release
 
-A maintainer signs the release commit and its annotated tag locally, then pushes them together. [Release Astro Hermit](https://github.com/dogitect/astro-hermit/actions/workflows/release.yml) takes over from that push. The [Alpha.3 run](https://github.com/dogitect/astro-hermit/actions/runs/52461494234) shows the first complete delivery through both registries, GitHub Releases and Pages.
+The release goes through a [reviewed pull request](#send-a-focused-pull-request). Pushing a branch, including `main`, publishes nothing. Once the signed release commit is on `main` and publication has separate approval, a maintainer pushes a single signed version tag. That push starts [Release Astro Hermit](https://github.com/dogitect/astro-hermit/actions/workflows/release.yml).
 
-Only push a new version tag when publication and deployment are authorised. An ordinary push to `main` starts neither. To rehearse the checks, run **Release Astro Hermit** manually on `main`. It has read-only permissions and skips the new release body. The separate **Publish documentation** workflow deploys the site.
+To rehearse the checks, run **Release Astro Hermit** manually on `main`. It has read-only permissions and skips the new release body. To deploy documentation separately, obtain explicit approval for the current `main` revision, then run **Publish documentation** on `main` with `confirm` set to `true`.
 
 ### Prepare the revision
 
-Group changes accepted for the same delivery. Check the published versions in both registries, Git tags and GitHub Releases. Choose a higher unused version, continuing the current sequence for a pre-release. Use `x.y.z` or append `-alpha.n`, `-beta.n` or `-rc.n`.
+Start with the issue for the release. Create a branch from the current `main` in the same repository. Group changes accepted for the same delivery. Check npm, GitHub Packages, Git tags and GitHub Releases for existing versions. Choose a higher unused version, continuing the current sequence for a pre-release. Use `x.y.z`, `x.y.z-alpha.n` or `x.y.z-beta.n`.
 
 Update `theme/package.json`, the exact dependency in `starter/package.json`, the workspace lockfile, the starter commands and the [version notes](/community/releases-and-licence/#version-notes) together. Run the checks above, inspect the packed files and review dependencies, licences and the secret scan.
 
 ### Write the release notes
 
-Write the commit subject and body in a temporary file outside the checkout. The subject stays in Git. Actions uses the exact tag as the GitHub title, such as `v0.1.0-alpha.2`, and reads the body from the verified commit. This example uses the retrospective issue records for Alpha.3.
+Write the commit message in a temporary file outside the checkout. Link the issue in the subject with `Refs #N`. Keep the body for the release notes alone. Actions uses the exact tag as the GitHub Release title and reads the body from the verified commit. This example uses the retrospective issue records for Alpha.3.
 
 ```text
-chore: prepare Astro Hermit v0.1.0-alpha.3
+chore: prepare Astro Hermit v0.1.0-alpha.3 (Refs #8)
 
 You can now trace the npm package to the signed revision that produced it.
 
@@ -150,64 +150,88 @@ You can now trace the npm package to the signed revision that produced it.
 - Update the starter and installation examples by @dogitect in #11
 ```
 
-Write one short opening paragraph in British English. Keep the paragraph and each bullet on a single line. Omit **New Features** when there are no new capabilities or designs. Include **What's Changed** with the fixes, improvements or upgrade steps that matter to users.
+Open with one short sentence in British English. Keep it and each bullet on a single line. Use **New Features** for new capabilities or designs and **What's Changed** for fixes, improvements or upgrade steps. Include either section or both in that order. Omit empty sections.
 
 - End each bullet with the contributor’s GitHub handle and the issue that records the change. For example, use `gh issue view 8 --repo dogitect/astro-hermit` to check the scope of the automation work. Two outcomes from the same task can share a number.
 - Both the local preview and Actions use the GitHub CLI to verify each number. A missing issue, a pull request, a commit ID or a failed lookup stops the release. Resolve missing records with the maintainer before signing.
-- If someone contributed for the first time, confirm that against earlier history. Add `## New Contributors` after the changes with one `- @handle` line per person. The first entry credited to that handle supplies the link, so list their first contribution first.
+- Check the names and issue numbers against the actual changes. Only credit a first contribution after checking earlier commits and pull requests. Add `## New Contributors` after the changes with one `- @handle` line per person. The first entry credited to that handle supplies the link, so list their first contribution first.
 - Use plain `@handle` for every credit, including repeated names and **New Contributors**. GitHub uses these mentions to show each person’s avatar once under **Contributors**. Leave out manual contributor lists, extra links, package and changelog footers and checksums. Actions checks the package and notes against their own SHA-256 digests internally.
 
 ### Sign and push
 
-From the reviewed `main` branch, stage only the release changes. Set `message` to the path of the file you prepared. The `--cleanup=verbatim` option preserves the Markdown headings. Use an authenticated GitHub CLI with read access to the issues for the preview.
+On the release branch, stage only the release changes. Set `message` to the path of the file you prepared. The `--cleanup=verbatim` option preserves the Markdown headings. Use an authenticated GitHub CLI with read access to the issues for the preview.
 
 ```sh
-set -e
-test "$(git branch --show-current)" = main
+set -eu
+branch=$(git branch --show-current)
+git remote get-url --push --all origin
+test -n "$branch"
+test "$branch" != main
 git diff --cached --check
 git commit -S --cleanup=verbatim -F "$message"
-git verify-commit --raw HEAD
+sha=$(git rev-parse HEAD)
+git verify-commit --raw "$sha"
 node .github/release/notes.mjs --check
 ```
 
-Read the preview and check the `VALIDSIG` fingerprint against the one pinned in [verify-tag.sh](https://github.com/dogitect/astro-hermit/blob/main/.github/release/verify-tag.sh). Keep the private key on the maintainer’s machine. Create the signed tag on the same revision.
+Read the preview and check the `VALIDSIG` fingerprint against the one pinned in [verify-tag.sh](https://github.com/dogitect/astro-hermit/blob/main/.github/release/verify-tag.sh). Confirm that `origin` has a single push destination for `dogitect/astro-hermit`. Keep the private key on the maintainer’s machine. Push the branch alone and open the pull request against `main`.
 
 ```sh
-tag="v$(node -p "require('./theme/package.json').version")"
-git tag -s "$tag" -m "Astro Hermit $tag" HEAD
-git verify-tag --raw "$tag"
-test "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)"
+git push --no-follow-tags origin "${sha}:refs/heads/$branch"
 ```
 
-Confirm the tag has the same valid signing fingerprint and points to the approved commit. Stop if any check fails. The following push starts the release.
+Check the issue link, assignee and labels. After review and checks pass, obtain approval to fast-forward `main` to the exact signed head of the pull request. In a clean, up-to-date local `main` checkout, set `pr` to the pull request number and `sha` to that approved full commit ID. Run the following checks with Bash, the GitHub CLI and `jq`. Stop if the remote, branch, revision or signature differs from the reviewed one.
+
+```bash
+set -euo pipefail
+test "$(git branch --show-current)" = main
+changes=$(git status --porcelain)
+test -z "$changes"
+git fetch --no-tags origin main
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+gh pr view "$pr" --repo dogitect/astro-hermit --json state,isDraft,baseRefName,isCrossRepository,headRefOid |
+  jq -e --arg sha "$sha" '.state == "OPEN" and .isDraft == false and .baseRefName == "main" and
+    .isCrossRepository == false and .headRefOid == $sha'
+git verify-commit --raw "$sha"
+git merge --ff-only "$sha"
+test "$(git rev-parse HEAD)" = "$sha"
+git push --no-follow-tags origin "${sha}:refs/heads/main"
+gh pr view "$pr" --repo dogitect/astro-hermit --json state,baseRefName,headRefOid,mergeCommit |
+  jq -e --arg sha "$sha" '.state == "MERGED" and .baseRefName == "main" and
+    .headRefOid == $sha and .mergeCommit.oid == $sha'
+main=$(gh api repos/dogitect/astro-hermit/git/ref/heads/main --jq '.object.sha')
+test "$main" = "$sha"
+```
+
+Once GitHub confirms the merge, obtain **separate approval** for the exact commit and version to publish to npm and GitHub Packages, create the GitHub Release and deploy to Pages. Set `tag` to the approved version including the `v` prefix. Only then sign one annotated tag from the same `main` checkout. Its message must be exactly one line in the form `Publish <tag> from PR #<number>`.
 
 ```sh
-git push --atomic origin main "refs/tags/$tag"
+set -eu
+test "$(git branch --show-current)" = main
+test "$(git rev-parse HEAD)" = "$sha"
+test "v$(jq -er .version theme/package.json)" = "$tag"
+git tag -s "$tag" "$sha" -m "Publish $tag from PR #$pr"
+bash .github/release/push-tag.sh "$tag" "$sha"
 ```
+
+Keep the approved revision at the tip of `main` throughout publication. The script checks the signed tag, commit, merged pull request and remote branch before pushing. It then reads back the tag object and its target. If a check fails, inspect the remote state before taking any further action.
 
 ### Check publication
 
-Compare the remote tag object and its target with the local values. Follow the run for that exact tag and commit. No separate publish, Release creation or Pages command is needed.
+Follow the run for that tag and commit with `gh run view`. The [Alpha.3 run](https://github.com/dogitect/astro-hermit/actions/runs/52461494234) shows the original delivery through both registries, GitHub Releases and Pages.
 
-```sh
-git rev-parse "$tag" "$tag^{commit}"
-git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}"
-```
-
-1. **Check.** Actions verifies the tag and commit signatures, the remote tag object and its target on `main`. It runs the audits, tests, browser checks and builds. Only this job has `issues: read` to check the references with `gh api`. It scans the tested archive and notes before publication.
-2. **Publish.** [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) uses OIDC and records provenance. The trust must allow publishing and distribution tags for `dogitect/astro-hermit`, `release.yml` and the `npm-publish` environment. A short-lived GitHub token publishes the same archive to [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Both downloads must match the tested bytes and both sets of distribution tags must agree.
+1. **Check.** Actions verifies the tag and commit signatures, the merged pull request, the remote tag object and its target at the tip of `main`. It checks the issue references, runs the audits, tests, browser checks and builds, then scans the tested archive and notes before publication.
+2. **Publish.** [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) uses OIDC and records provenance. The trust must allow publishing and distribution tags for `dogitect/astro-hermit`, `release.yml` and the `npm-publish` environment. A short-lived GitHub token publishes the same archive to [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Both downloads must match the tested bytes and both sets of distribution tags must agree. Check npm provenance against the approved revision, including after a retry.
 3. **Starter.** Actions creates a handbook from the public tag, verifies the installed version, audits the dependencies and builds the site.
-4. **Release.** Actions creates the GitHub Release against the existing tag and reads back the title, body, commit and status. Open the release page and check that the **Contributors** panel below the notes shows each credited account once. A pre-release advances both `latest` and its channel, such as `alpha`, in both package registries. GitHub marks it as a pre-release and reserves its Latest badge for stable releases.
+4. **Release.** Actions creates the GitHub Release against the existing tag and reads back the title, body, commit and status. Use `gh release view "$tag"` to check the published notes and credits. A pre-release advances both `latest` and its channel, such as `alpha`, in both package registries. GitHub marks it as a pre-release and reserves its Latest badge for stable releases.
 5. **Pages.** Actions builds the tagged documentation, deploys it and compares the public home page with the build. Confirm the deployment revision, open the installation guide and test search on the live site.
 
 If a job fails, inspect the first failure. After a transient failure, retry only the failed jobs on the original tag. A registry may already contain the package. The workflow reuses an identical archive and stops on different bytes, a newer version or conflicting unrelated tags. Never move a published tag or overwrite a package. A change to the signed revision needs a new version.
 
 ## Send a focused pull request
 
-Maintainers use the GitHub CLI for all issue operations. Before creating an authorised work record, search open and closed issues for the same task. Use `gh issue create` with `--assignee dogitect` by default. Select existing labels with `--label` and set the native issue type separately with `--type`. Use `gh issue edit` to fill missing fields. Verify each change with `gh issue view` and report any unavailable fields.
+Search open and closed issues with `gh issue list --state all --search "your terms"` before starting work. Reuse the matching issue or open one that describes the goal, how to reproduce the behaviour and what would count as a fix.
 
-Describe the goal, how to reproduce the behaviour and what would count as a fix. Add verification results and links to the relevant commits and release. Mark retrospective records explicitly.
+Every change to `main` goes through a reviewed pull request. Work on a branch, keep the diff focused and check for personal paths, credentials and generated output. Sign the commits locally and link the issue in the subject, for example `docs: clarify the preview command (Refs #N)`.
 
-Review your diff for unrelated changes, personal paths, credentials and generated output. Use a short English commit subject such as `docs: clarify the preview command`. Read the signing and verification instructions in `AGENTS.md` at the root of your checkout.
-
-In the [pull request](https://github.com/dogitect/astro-hermit/pulls), describe the original behaviour, the change and the exact steps another person can use to verify it. Link any relevant report. Name checks you could not run so reviewers know what still needs attention.
+Link the issue in the [pull request](https://github.com/dogitect/astro-hermit/pulls). Describe the original behaviour, the change and the exact steps another person can use to verify it. Include the results and name checks you could not run so reviewers know what still needs attention.

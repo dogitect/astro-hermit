@@ -2,12 +2,24 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { release, checkState } from '../.github/release/registries.mjs';
+import { release, checkState, parseVersion } from '../.github/release/registries.mjs';
 import { renderNotes } from '../.github/release/notes.mjs';
 
 const current = '0.1.0-alpha.2';
 const next = '0.1.0-alpha.3';
 const tags = ['alpha', 'latest'];
+const invalidVersions = [
+  'v1.2.3',
+  '01.2.3',
+  '1.2',
+  '0.1.0-alpha.03',
+  '0.1.0-beta.01',
+  '0.1.0-rc',
+  '1.0.0-rc.1',
+  '1.2.3/other',
+  '1.2.3+build',
+  '1.2.3-alpha.9007199254740992',
+];
 
 function registry(version) {
   return {
@@ -17,16 +29,21 @@ function registry(version) {
   };
 }
 
+test('the version parser accepts unprefixed strings and identifies the channel', () => {
+  assert.equal(parseVersion(next).channel, 'alpha');
+  assert.equal(parseVersion('1.0.0-beta.12').channel, 'beta');
+  assert.equal(parseVersion('1.0.0').channel, undefined);
+  assert.throws(() => parseVersion([next]));
+});
+
 test('tag, version and starter pin must agree on a supported release', () => {
   for (const [v, expected] of [
     [next, tags],
     ['0.1.0-beta.1', ['beta', 'latest']],
-    ['1.0.0-rc.1', ['rc', 'latest']],
     ['1.0.0', ['latest']],
   ])
     assert.deepEqual(release(v, v, 'v' + v), expected);
-  for (const v of ['01.2.3', '1.2', '0.1.0-alpha.03', '0.1.0-rc', '1.2.3/other', '1.2.3+build'])
-    assert.throws(() => release(v, v, 'v' + v));
+  for (const v of invalidVersions) assert.throws(() => release(v, v, 'v' + v));
   assert.throws(() => release(next, '^' + next, 'v' + next), /Starter/);
   assert.throws(() => release(next, next, 'v' + current), /Tag/);
 });
@@ -37,6 +54,7 @@ test('the historical npm staging placeholder is never considered a release', () 
   npm.versions['0.0.0-stage'] = {};
   checkState(current, tags, [npm, github]);
   checkState(next, tags, [npm, github]);
+  assert.throws(() => checkState(next, tags, [npm, { ...github, versions: npm.versions }]));
   assert.throws(() => release('0.0.0-stage', '0.0.0-stage', 'v0.0.0-stage'));
   npm['dist-tags'].latest = '0.0.0-stage';
   assert.throws(() => checkState(next, tags, [npm, github]));
@@ -61,7 +79,22 @@ test('manual checks have no publishing rights and all delivery stages depend on 
   const workflow = parse(readFileSync('.github/workflows/release.yml', 'utf8'));
   const { check, publish, starter, release, pages } = workflow.jobs;
   assert.deepEqual(workflow.permissions, {});
-  assert.deepEqual(check.permissions, { contents: 'read', issues: 'read', packages: 'read' });
+  assert.deepEqual(workflow.on.push, { tags: ['v*.*.*'] });
+  assert.match(check.if, /github.event.created && !github.event.deleted/);
+  assert.match(
+    check.if,
+    /github.event_name == 'workflow_dispatch' && github.ref == 'refs\/heads\/main'/,
+  );
+  assert.deepEqual(check.permissions, {
+    contents: 'read',
+    issues: 'read',
+    'pull-requests': 'read',
+    packages: 'read',
+  });
+  const signature = check.steps.find((step) => step.id === 'signature');
+  assert.equal(signature.env.GH_TOKEN, '${{ secrets.GITHUB_TOKEN }}');
+  assert.match(signature.run, /verify-tag\.sh "\$GITHUB_REF_NAME" "\$GITHUB_SHA"\)/);
+  assert.match(signature.run, /else[\s\S]*--historical/);
   for (const job of [publish, starter, release, pages])
     assert.equal(job.permissions.issues, undefined);
   assert.equal(check.steps[0].with['fetch-depth'], 0);
@@ -89,9 +122,43 @@ test('manual checks have no publishing rights and all delivery stages depend on 
   assert.equal(download.with.name, '${{ needs.check.outputs.artifact }}');
   const publishRelease = release.steps.find((step) => step.run?.includes('gh release create')).run;
   assert.match(publishRelease, /--verify-tag .*--notes-file/);
-  assert.doesNotMatch(publishRelease, /--generate-notes/);
+  assert.doesNotMatch(publishRelease, /--generate-notes|GITHUB_API_URL/);
+  assert.match(publishRelease, /gh api --paginate/);
+  assert.match(publishRelease, /--prerelease --latest=false/);
+  assert.match(publishRelease, /gh release list .*isLatest/);
   assert.ok(publishRelease.includes('$SHA256  $RUNNER_TEMP/hermit.tgz'));
   assert.ok(publishRelease.includes('$NOTES_SHA256  $notes'));
+});
+
+test('Pages needs an approved main dispatch or a verified release tag', () => {
+  const workflow = parse(readFileSync('.github/workflows/pages.yml', 'utf8'));
+  const { build, deploy } = workflow.jobs;
+  const confirm = workflow.on.workflow_dispatch.inputs.confirm;
+  assert.equal(confirm.type, 'boolean');
+  assert.equal(confirm.required, true);
+  assert.equal(confirm.default, false);
+  assert.match(
+    build.if,
+    /github.event_name == 'workflow_dispatch' && github.ref == 'refs\/heads\/main' && inputs.confirm/,
+  );
+  assert.match(
+    build.if,
+    /github.event_name == 'push' && github.ref_type == 'tag' && inputs.tag-object != ''/,
+  );
+  assert.equal(deploy.needs, 'build');
+  assert.equal(deploy.environment.name, 'github-pages');
+  const { check, publish, release } = parse(
+    readFileSync('.github/workflows/release.yml', 'utf8'),
+  ).jobs;
+  for (const job of [check, publish, release, build, deploy]) {
+    const guard = job.steps.find((step) =>
+      step.run?.includes('bash .github/release/check-remote.sh'),
+    );
+    assert.equal(guard.env.GH_TOKEN, '${{ secrets.GITHUB_TOKEN }}');
+    assert.ok(guard.env.TAG_OBJECT);
+  }
+  const guard = deploy.steps.findIndex((step) => step.run?.includes('git/ref/heads/main'));
+  assert.ok(guard >= 0 && guard < deploy.steps.findIndex((step) => step.id === 'deployment'));
 });
 
 const inputs = {
@@ -103,6 +170,29 @@ const inputs = {
 const issue = (id) => ({
   number: Number(id),
   html_url: `https://github.com/dogitect/astro-hermit/issues/${id}`,
+});
+
+test('both release note tags must be canonical and distinct', async () => {
+  for (const tag of [current, ...invalidVersions.map((version) => 'v' + version)]) {
+    await assert.rejects(renderNotes({ ...inputs, tag }, issue));
+    await assert.rejects(renderNotes({ ...inputs, previous: tag }, issue));
+  }
+  await assert.rejects(renderNotes({ ...inputs, previous: inputs.tag }, issue));
+  for (const tag of ['v0.1.0-beta.1', 'v0.1.0'])
+    assert.equal(await renderNotes({ ...inputs, tag }, issue), inputs.body);
+});
+
+test('a feature can stand alone or credit a new contributor', async () => {
+  const body = 'You can print your handbook.\n\n## New Features\n\n- Export a PDF by @sam in #12';
+  assert.equal(await renderNotes({ ...inputs, body }, issue), body);
+  const notes = await renderNotes(
+    { ...inputs, body: body + '\n## New Contributors\n- @Sam' },
+    issue,
+  );
+  assert.equal(
+    notes,
+    body + '\n\n## New Contributors\n\n- @sam made their first contribution in #12',
+  );
 });
 
 test('the first credit is a native mention for GitHub’s Contributors panel', async () => {
@@ -174,10 +264,13 @@ test('a PR, another repository, an unexpected number or a failed lookup blocks p
 test('reject legacy references, extra links and malformed sections', async () => {
   for (const body of [
     '',
+    'One change.',
+    'One change.\n## New Features',
+    'One change.\n## New Contributors\n- @jay',
     "## What's Changed\n- Add a link by @jay in #12",
     "One change.\n## What's Changed",
-    inputs.body.replace("## What's Changed", '## New Features'),
     inputs.body.replace("## What's Changed", "## New Features\n## What's Changed"),
+    inputs.body.replace('Keep the section on reload', ' '),
     inputs.body.replace(' in #12', ''),
     ...['HEAD', 'ae6f367', '#0', '#001', '#-2', 'example/repo#12'].map((ref) =>
       inputs.body.replace('#12', ref),
@@ -185,7 +278,10 @@ test('reject legacy references, extra links and malformed sections', async () =>
     inputs.body.replace('Keep', '[Keep](https://example.org)'),
     inputs.body.replace('@jay', '[**@jay**](https://github.com/jay)'),
     inputs.body.replace('You', 'Archive SHA-256 abc. You'),
+    inputs.body + '\n## New Contributors',
+    inputs.body + '\n## New Contributors\n- @jay\n- @Jay',
     inputs.body + '\n## New Contributors\n- @uncredited',
+    inputs.body + "\n## What's Changed\n- Keep headings by @jay in #12",
     inputs.body + '\n### Contributors\n@jay',
     inputs.body + '\n## New Features\n- Reorder by @jay in #12',
     inputs.body + '\n- Keep the section on reload by @jay in #12',

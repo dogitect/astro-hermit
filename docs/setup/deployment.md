@@ -48,7 +48,7 @@ Open the address that Astro prints, including the project path if you set one. C
 
 ## Create a workflow
 
-The starter leaves deployment to you. Hermit’s [Pages workflow](https://github.com/dogitect/astro-hermit/blob/main/.github/workflows/pages.yml) builds this documentation site after a release or on a manual run from `main`. The example below uses your site’s `_config.yaml` and publishes on pushes to `main` or a manual run.
+The starter leaves deployment to you. Hermit’s [Pages workflow](https://github.com/dogitect/astro-hermit/blob/main/.github/workflows/pages.yml) deploys this documentation site after a release. A separate manual deployment from `main` requires explicit approval and `confirm` set to `true`. The example below uses your site’s `_config.yaml` and publishes on pushes to `main` or a manual run.
 
 Check that you can publish the articles and everything in `public/`. In your repository, open **Settings → Pages**. Under **Build and deployment**, select **GitHub Actions** as the source. Add the workflow below to `.github/workflows/deploy.yml`. Replace `main` if your publishing branch has another name.
 

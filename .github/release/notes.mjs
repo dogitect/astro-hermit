@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { parseVersion } from './registries.mjs';
 
 const repo = 'dogitect/astro-hermit';
 const features = '## New Features';
@@ -33,9 +34,10 @@ function checkProse(text) {
 }
 
 export async function renderNotes({ body, tag, previous }, lookup = readIssue) {
-  const version = /^v\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$/;
-  assert.match(previous, version);
-  assert.match(tag, version);
+  for (const ref of [previous, tag]) {
+    assert.match(ref, /^v/);
+    parseVersion(ref.slice(1));
+  }
   assert.notEqual(previous, tag, 'Expected a new release tag');
   const lines = body
     .trim()
@@ -74,7 +76,7 @@ export async function renderNotes({ body, tag, previous }, lookup = readIssue) {
       notes.push(`- ${name} made their first contribution in ${firstIssue.get(name)}`);
       continue;
     }
-    const entry = /^- (.+) by (@[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?) in #(\d+)$/i.exec(line);
+    const entry = /^- (\S.*) by (@[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?) in #(\d+)$/i.exec(line);
     assert.ok(entry, 'Use "- Description by @user in #number" with an existing issue');
     const [, description, handle, number] = entry;
     checkProse(description);
@@ -91,8 +93,8 @@ export async function renderNotes({ body, tag, previous }, lookup = readIssue) {
     if (!firstIssue.has(name)) firstIssue.set(name, `#${number}`);
     notes.push(`- ${description} by ${name} in #${number}`);
   }
-  assert.ok(notes.includes(changes), `Missing ${changes}`);
   assert.ok(notes.at(-1), `Empty section: ${section}`);
+  assert.ok(verified.size, `Include at least one entry under ${features} or ${changes}`);
   return notes.join('\n');
 }
 

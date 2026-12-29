@@ -2,6 +2,12 @@ name: Publish documentation
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: Deploy this approved main revision to Pages
+        required: true
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       tag-object:
@@ -17,8 +23,9 @@ concurrency:
 jobs:
   build:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'push' && github.ref_type == 'tag' && inputs.tag-object != '')
+      github.repository == 'dogitect/astro-hermit' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm) ||
+      (github.event_name == 'push' && github.ref_type == 'tag' && inputs.tag-object != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -34,6 +41,7 @@ jobs:
       - name: Recheck the release tag
         if: github.event_name == 'push'
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_OBJECT: ${{ inputs.tag-object }}
         run: bash .github/release/check-remote.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -70,20 +78,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Stop a stale deployment on a partial re-run
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+      - name: Stop a stale deployment on a partial re-run
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_OBJECT: ${{ inputs.tag-object }}
         run: |
           set -euo pipefail
-          ref="refs/tags/$GITHUB_REF_NAME"
-          test "$(git ls-remote --exit-code https://github.com/dogitect/astro-hermit.git "$ref" | cut -f1)" = "$TAG_OBJECT"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            test "$main" = "$GITHUB_SHA"
+            exit 0
+          fi
+          bash .github/release/check-remote.sh
           curl -fsS --max-time 30 'https://registry.npmjs.org/@dogitect%2fastro-hermit' | jq -e --arg v "${GITHUB_REF_NAME#v}" '."dist-tags".latest == $v'
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

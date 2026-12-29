@@ -12,7 +12,7 @@ Astro Hermit is a reading-first documentation theme and the Markdown site that d
 
 ## Development & Verification
 
-Use Node.js 22.23.4 or later and Bun 1.5.0 at the repository root.
+Use Node.js 22.23.4 or later and Bun 1.5.0 at the repository root. The offline release tests require Bash and `jq`.
 
 - Install with `bun install --frozen-lockfile`. Run `bun run dev` locally. After changing Node-side Markdown transforms, run `bun run prepare` before testing.
 - Run `bun run check`, `bun run test` and `bun run build`. Inspect the built site with `bun run preview`.
@@ -30,7 +30,7 @@ Use Node.js 22.23.4 or later and Bun 1.5.0 at the repository root.
 
 **Package and Pages delivery**
 
-- Before pushing a version tag, obtain explicit approval to publish to npm and GitHub Packages, create the GitHub Release and deploy to Pages. A manual **Release Astro Hermit** run on `main` rehearses checks only. **Publish documentation** deploys the site.
-- Follow [Prepare a release](docs/community/contributing.md#prepare-a-release). Align the theme version, starter pin, lockfile, examples and version notes. Check both registries. The [release notes](docs/community/contributing.md#write-the-release-notes) come from the signed release commit body. Preview them on that revision with `node .github/release/notes.mjs --check`.
-- Both the commit and annotated tag must match the fingerprint pinned in `.github/release/verify-tag.sh`. Push only the reviewed `main` revision and its single version tag atomically.
+- Follow [Prepare a release](docs/community/contributing.md#prepare-a-release). Align the theme version, starter pin, lockfile, examples and version notes. Put the issue reference in the signed commit subject. Preview the [release notes](docs/community/contributing.md#write-the-release-notes) from its body with `node .github/release/notes.mjs --check`.
+- Release pull requests require a fast-forward to their exact reviewed, signed head. Keep branch pushes tag-free. After verifying the merge on `main`, obtain separate approval for the exact SHA and version covering npm, GitHub Packages, the GitHub Release and Pages. Only then sign the [PR-linked tag](docs/community/contributing.md#sign-and-push) and use [push-tag.sh](.github/release/push-tag.sh). Both signatures must match the pinned maintainer fingerprint.
+- On `main`, a manual **Release Astro Hermit** run rehearses checks only. Manual **Publish documentation** requires explicit deployment approval and `confirm` set to `true`.
 - Leave publication to [the release workflow](.github/workflows/release.yml). Verify npm provenance, identical archives and distribution tags in both registries, the public starter, the Release and the live Pages build. A pre-release advances both `latest` and its channel in each registry. After diagnosing a transient failure, retry only failed jobs on the original tag. Stop on conflicting content or a newer release.

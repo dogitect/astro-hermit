@@ -10,16 +10,18 @@ const npm = 'https://registry.npmjs.org';
 const github = 'https://npm.pkg.github.com';
 const registries = [npm, github];
 
-function parse(version) {
-  const parts =
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.(0|[1-9]\d*))?$/.exec(version);
-  assert.ok(parts, 'Expected x.y.z or x.y.z-{alpha,beta,rc}.n');
+export function parseVersion(version) {
+  assert.equal(typeof version, 'string');
+  const parts = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta)\.(0|[1-9]\d*))?$/.exec(
+    version,
+  );
+  assert.ok(parts, 'Expected x.y.z, x.y.z-alpha.n or x.y.z-beta.n');
   const [, major, minor, patch, channel, number] = parts;
   const rank = [
     major,
     minor,
     patch,
-    ['alpha', 'beta', 'rc', undefined].indexOf(channel),
+    ['alpha', 'beta', undefined].indexOf(channel),
     number ?? 0,
   ].map(Number);
   assert.ok(rank.every(Number.isSafeInteger));
@@ -27,14 +29,14 @@ function parse(version) {
 }
 
 export function release(version, starter, tag) {
-  const { channel } = parse(version);
+  const { channel } = parseVersion(version);
   assert.equal(starter, version, 'Starter must pin the exact theme version');
   assert.equal(tag, 'v' + version, 'Tag must match theme/package.json');
   return channel ? [channel, 'latest'] : ['latest'];
 }
 
 export function checkState(version, tags, states) {
-  const { rank } = parse(version);
+  const { rank } = parseVersion(version);
   const untouched = states.map((state, i) => {
     assert.equal(state.name, name);
     assert.ok(state['dist-tags']?.latest, 'No latest tag in registry metadata');
@@ -46,7 +48,7 @@ export function checkState(version, tags, states) {
         !Object.values(state['dist-tags']).includes(existing)
       )
         continue;
-      const other = parse(existing).rank;
+      const other = parseVersion(existing).rank;
       const index = other.findIndex((n, i) => n !== rank[i]);
       assert.ok(
         index === -1 || other[index] < rank[index],
