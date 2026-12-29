@@ -4,12 +4,12 @@ Astro Hermit is a reading-first documentation theme for [Astro](https://astro.bu
 
 ## Create a handbook
 
-The starter pins [Astro Hermit 0.1.0-alpha.2](https://www.npmjs.com/package/@dogitect/astro-hermit/v/0.1.0-alpha.2), a pre-release.
+The starter pins [Astro Hermit 0.1.0-alpha.3](https://www.npmjs.com/package/@dogitect/astro-hermit/v/0.1.0-alpha.3), a pre-release.
 
 Install [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](https://bun.sh/docs/installation) 1.5.0. Run these commands from a folder with no existing `handbook/`.
 
 ```sh
-bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-alpha.2 --yes --no-git --no-ai
+bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-alpha.3 --yes --no-git --no-ai
 cd handbook
 bun run dev
 ```
