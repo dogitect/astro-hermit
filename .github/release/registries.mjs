@@ -35,9 +35,17 @@ export function release(version, starter, tag) {
 
 export function checkState(version, tags, states) {
   const { rank } = parse(version);
-  const untouched = states.map((state) => {
+  const untouched = states.map((state, i) => {
     assert.equal(state.name, name);
+    assert.ok(state['dist-tags']?.latest, 'No latest tag in registry metadata');
     for (const existing of Object.keys(state.versions)) {
+      // npm retained this untagged placeholder when it first staged the package.
+      if (
+        registries[i] === npm &&
+        existing === '0.0.0-stage' &&
+        !Object.values(state['dist-tags']).includes(existing)
+      )
+        continue;
       const other = parse(existing).rank;
       const index = other.findIndex((n, i) => n !== rank[i]);
       assert.ok(
@@ -45,7 +53,6 @@ export function checkState(version, tags, states) {
         'A newer version already exists: ' + existing,
       );
     }
-    assert.ok(state['dist-tags']?.latest, 'No latest tag in registry metadata');
     const keep = { ...state['dist-tags'] };
     for (const tag of tags) delete keep[tag];
     return keep;

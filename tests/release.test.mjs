@@ -30,6 +30,18 @@ test('tag, version and starter pin must agree on a supported release', () => {
   assert.throws(() => release(next, next, 'v' + current), /Tag/);
 });
 
+test('the historical npm staging placeholder is never considered a release', () => {
+  const npm = registry(current);
+  const github = registry(current);
+  npm.versions['0.0.0-stage'] = {};
+  checkState(current, tags, [npm, github]);
+  checkState(next, tags, [npm, github]);
+  assert.throws(() => release('0.0.0-stage', '0.0.0-stage', 'v0.0.0-stage'));
+  npm['dist-tags'].latest = '0.0.0-stage';
+  assert.throws(() => checkState(next, tags, [npm, github]));
+  assert.throws(() => checkState(next, tags, [github, registry('1.0.0-stage')]));
+});
+
 test('a partial publication can resume without rolling back a newer release', () => {
   for (const left of [current, next]) {
     for (const right of [current, next]) checkState(next, tags, [registry(left), registry(right)]);
