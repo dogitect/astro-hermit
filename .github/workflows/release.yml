@@ -95,6 +95,14 @@ jobs:
           "$RUNNER_TEMP/gitleaks" dir dist --redact --no-banner
           echo "digest=$(sha256sum "$RUNNER_TEMP/hermit.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "artifact=theme-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Validate release notes from the verified commit
+        if: github.event_name == 'push'
+        env:
+          SHA256: ${{ steps.archive.outputs.digest }}
+        run: |
+          set -euo pipefail
+          node .github/release/notes.mjs > "$RUNNER_TEMP/release-notes.md"
+          "$RUNNER_TEMP/gitleaks" stdin --redact --no-banner < "$RUNNER_TEMP/release-notes.md"
       - name: Check both registries without modifying them
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -103,7 +111,9 @@ jobs:
         if: github.event_name == 'push'
         with:
           name: ${{ steps.archive.outputs.artifact }}
-          path: ${{ runner.temp }}/hermit.tgz
+          path: |
+            ${{ runner.temp }}/hermit.tgz
+            ${{ runner.temp }}/release-notes.md
           if-no-files-found: error
           retention-days: 7
 
@@ -176,6 +186,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.check.outputs.artifact }}
+          path: ${{ runner.temp }}
       - name: Verify the existing tag and publish the matching release
         env:
           TAG_OBJECT: ${{ needs.check.outputs.object }}
@@ -185,21 +199,22 @@ jobs:
           set -euo pipefail
           bash .github/release/check-remote.sh
           tag=$GITHUB_REF_NAME
+          notes="$RUNNER_TEMP/release-notes.md"
+          grep -Fq "$SHA256" "$notes"
           flags=(--latest)
           prerelease=false
           if [[ "$tag" == *-* ]]; then flags=(--prerelease --latest=false); prerelease=true; fi
           curl -fsS --max-time 30 'https://registry.npmjs.org/@dogitect%2fastro-hermit' | jq -e --arg v "${tag#v}" '."dist-tags".latest == $v'
           code=$(curl -sS --max-time 30 -H "Authorization: Bearer $GH_TOKEN" -o /dev/null -w '%{http_code}' "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$tag")
           if [[ "$code" == 404 ]]; then
-            gh release create "$tag" --verify-tag --target "$GITHUB_SHA" --title "$tag" "${flags[@]}" --generate-notes \
-              --notes "Install [@dogitect/astro-hermit@${tag#v}](https://www.npmjs.com/package/@dogitect/astro-hermit/v/${tag#v}) from npm or [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Archive SHA-256 \`$SHA256\`."
+            gh release create "$tag" --verify-tag --target "$GITHUB_SHA" --title "$tag" "${flags[@]}" --notes-file "$notes"
           elif [[ "$code" != 200 ]]; then
             echo "Release lookup returned HTTP $code" >&2
             exit 1
           fi
-          gh release view "$tag" --json tagName,isDraft,isPrerelease,targetCommitish,body | jq -e \
-            --arg tag "$tag" --arg sha "$GITHUB_SHA" --arg digest "$SHA256" --argjson pre "$prerelease" \
-            '.tagName == $tag and .targetCommitish == $sha and (.isDraft | not) and .isPrerelease == $pre and (.body | contains($digest))'
+          gh release view "$tag" --json name,tagName,isDraft,isPrerelease,targetCommitish,body | jq -e \
+            --arg tag "$tag" --arg sha "$GITHUB_SHA" --rawfile expected "$notes" --argjson pre "$prerelease" \
+            '.name == $tag and .tagName == $tag and .targetCommitish == $sha and (.isDraft | not) and .isPrerelease == $pre and (.body | gsub("\r\n"; "\n") | rtrimstr("\n")) == $expected'
 
   pages:
     needs: [check, release]

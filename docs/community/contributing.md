@@ -121,33 +121,86 @@ The starter test runs Astro’s official creator in an empty directory with a lo
 
 ## Prepare a release
 
-A new signed version tag starts the [release workflow](https://github.com/dogitect/astro-hermit/actions/workflows/release.yml). Pushing the tag authorises publication and deployment. Running this workflow manually on `main` only rehearses the checks. It cannot publish a package, create a release or deploy Pages.
+A maintainer signs the release commit and its annotated tag locally, then pushes them together. [Release Astro Hermit](https://github.com/dogitect/astro-hermit/actions/workflows/release.yml) takes over from that push. The [Alpha.3 run](https://github.com/dogitect/astro-hermit/actions/runs/52461494234) shows the first complete delivery through both registries, GitHub Releases and Pages.
+
+Only push a new version tag when publication and deployment are authorised. An ordinary push to `main` starts neither. To rehearse the checks, run **Release Astro Hermit** manually on `main`. It has read-only permissions and skips the new release body. The separate **Publish documentation** workflow deploys the site.
 
 ### Prepare the revision
 
-Choose a new version greater than the published versions. Use `x.y.z` or append `-alpha.n`, `-beta.n` or `-rc.n`. Update `theme/package.json`, the exact dependency in `starter/package.json`, the workspace lockfile, the starter commands and the version notes together. Review the packed files, dependencies, licences and secret scan. Run the checks above before signing.
+Group changes accepted for the same delivery. Check the published versions in both registries, Git tags and GitHub Releases. Choose a higher unused version, continuing the current sequence for a pre-release. Use `x.y.z` or append `-alpha.n`, `-beta.n` or `-rc.n`.
 
-Sign the release commit locally with the configured GPG identity. Verify it against the maintainer’s full signing fingerprint. From the reviewed `main` revision, prepare an annotated tag and check its signature and target before pushing.
+Update `theme/package.json`, the exact dependency in `starter/package.json`, the workspace lockfile, the starter commands and the [version notes](/community/releases-and-licence/#version-notes) together. Run the checks above, inspect the packed files and review dependencies, licences and the secret scan.
+
+### Write the release notes
+
+Write the commit subject and body in a temporary file outside the checkout. The subject stays in Git. Actions uses the exact tag as the GitHub title, such as `v0.1.0-alpha.2`, and reads the body from the verified commit. This example illustrates the format using changes from Alpha.3.
+
+```text
+chore: prepare Astro Hermit v0.1.0-alpha.3
+
+You can now trace the npm package to the signed revision that produced it.
+
+## New Features
+
+- Publish the tested package with npm provenance by @dogitect in 8ba37a0
+
+## What's Changed
+
+- Generate Astro types before checking a clean checkout by @dogitect in b6b914e
+- Update the starter and installation examples by @dogitect in HEAD
+```
+
+Write one short opening paragraph in British English. Keep the paragraph and each bullet on a single line. Omit **New Features** when there are no new capabilities or designs. Include **What's Changed** with the fixes, improvements or upgrade steps that matter to users.
+
+- End each bullet with the contributor’s GitHub handle and an existing issue or pull request, for example `by @author in #12`. Check that it belongs to the change. Never create an issue just to obtain a number.
+- Without a number, use a unique commit ID of at least seven characters since the previous version tag. Use `HEAD` for work in the release commit itself. Actions links the short ID to the full commit.
+- If someone contributed for the first time, confirm that against earlier history. Add `## New Contributors` after the changes with one `- @handle` line per person. The first entry credited to that handle supplies the link, so list their first contribution first.
+- Actions adds the package links, full changelog, tested archive digest and a deduplicated `### Contributors` list. Leave these out of the commit message.
+
+### Sign and push
+
+From the reviewed `main` branch, stage only the release changes. Set `message` to the path of the file you prepared. The `--cleanup=verbatim` option preserves the Markdown headings. Preview the notes before tagging. The archive digest becomes available when Actions packages the theme.
 
 ```sh
 set -e
+test "$(git branch --show-current)" = main
+git diff --cached --check
+git commit -S --cleanup=verbatim -F "$message"
+git verify-commit --raw HEAD
+node .github/release/notes.mjs --check
+```
+
+Read the preview and check the `VALIDSIG` fingerprint against the one pinned in [verify-tag.sh](https://github.com/dogitect/astro-hermit/blob/main/.github/release/verify-tag.sh). Keep the private key on the maintainer’s machine. Create the signed tag on the same revision.
+
+```sh
 tag="v$(node -p "require('./theme/package.json').version")"
-git verify-commit HEAD
 git tag -s "$tag" -m "Astro Hermit $tag" HEAD
-git verify-tag "$tag"
+git verify-tag --raw "$tag"
 test "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)"
+```
+
+Confirm the tag has the same valid signing fingerprint and points to the approved commit. Stop if any check fails. The following push starts the release.
+
+```sh
 git push --atomic origin main "refs/tags/$tag"
 ```
 
 ### Check publication
 
-The runner verifies the signed tag and commit against the pinned signing fingerprint and checks that the commit belongs to `main`. It checks the remote tag object and commit again before publication. Only the archive installed by the starter test can be published.
+Compare the remote tag object and its target with the local values. Follow the run for that exact tag and commit. No separate publish, Release creation or Pages command is needed.
 
-The `npm-publish` environment accepts version tags. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) must authorise direct publishing and distribution tags for `dogitect/astro-hermit`, `release.yml` and this exact environment. The workflow uses npm OIDC with provenance and a short-lived GitHub token for [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Keep the private signing key on the maintainer’s machine.
+```sh
+git rev-parse "$tag" "$tag^{commit}"
+git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}"
+```
 
-Every release advances `latest` in both registries. A pre-release also advances its channel, such as `alpha`. GitHub marks these releases as pre-releases. After both downloads match the tested archive and the tags agree, the workflow builds a new handbook from the public tag, creates the GitHub Release and deploys the tagged site to Pages. It checks the public home page against the build.
+1. **Check.** Actions verifies the tag and commit signatures, the remote tag object and its target on `main`. It runs the audits, tests, browser checks and builds. It validates the signed notes and scans the tested archive and notes before publication.
+2. **Publish.** [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) uses OIDC and records provenance. The trust must allow publishing and distribution tags for `dogitect/astro-hermit`, `release.yml` and the `npm-publish` environment. A short-lived GitHub token publishes the same archive to [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Both downloads must match the tested bytes and both sets of distribution tags must agree.
+3. **Starter.** Actions creates a handbook from the public tag, verifies the installed version, audits the dependencies and builds the site.
+4. **Release.** Actions creates the GitHub Release against the existing tag and reads back the title, body, commit and status. A pre-release advances both `latest` and its channel, such as `alpha`, in both package registries. GitHub marks it as a pre-release and reserves its Latest badge for stable releases.
+5. **Pages.** Actions builds the tagged documentation, deploys it and compares the public home page with the build. Confirm the deployment revision, open the installation guide and test search on the live site.
 
-If a step fails, inspect the first failure and re-run the failed jobs on the same tag. Publication across registries can finish on one side first. An identical existing version is reused. A different archive, a newer version or conflicting unrelated tags stop the release. Never move the tag or overwrite a published version. If the package itself needs a fix, prepare a new version.
+If a job fails, inspect the first failure. After a transient failure, retry only the failed jobs on the original tag. A registry may already contain the package. The workflow reuses an identical archive and stops on different bytes, a newer version or conflicting unrelated tags. Never move a published tag or overwrite a package. A change to the signed revision needs a new version.
 
 ## Send a focused pull request
 
