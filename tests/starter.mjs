@@ -51,7 +51,7 @@ export function packStarter(directory, origin) {
     cpSync(join('starter', file), join(starter, file));
   const manifest = JSON.parse(readFileSync('starter/package.json', 'utf8'));
   assert.equal(manifest.dependencies[pkg.name], pkg.version);
-  // The only substitution is the source of the as-yet unpublished dependency.
+  // Use the local archive so this test exercises the current checkout.
   manifest.dependencies[pkg.name] = origin + '/' + pkg.filename;
   writeFileSync(join(starter, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
   const archive = 'starter.tgz';

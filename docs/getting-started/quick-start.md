@@ -3,14 +3,11 @@ title: Quick start
 description: Create a working handbook, change the title and write a first page.
 ---
 
-> [!NOTE] Alpha.2 preview
-> The package and template tag below are unpublished. For the current release, use the [Alpha.1 installation guide](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.1/docs/setup/installation.md).
-
 Install [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](https://bun.sh/docs/installation) 1.5.0.
 
 ## Create the handbook
 
-Once Alpha.2 is available, choose a folder with no existing `handbook/` and run the [Astro project creator](https://docs.astro.build/en/install-and-setup/).
+Choose a folder with no existing `handbook/` and run the [Astro project creator](https://docs.astro.build/en/install-and-setup/).
 
 ```sh
 bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-alpha.2 --yes --no-git --no-ai

@@ -3,8 +3,7 @@ title: Installation
 description: Start a handbook with Astro or upgrade the Hermit package in an existing site.
 ---
 
-> [!NOTE] Alpha.2 preview
-> The package and starter tag below are unpublished. For a site you can install today, follow the [released Alpha.1 guide](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.1/docs/setup/installation.md).
+The starter uses [Astro Hermit 0.1.0-alpha.2](https://www.npmjs.com/package/@dogitect/astro-hermit/v/0.1.0-alpha.2), a pre-release.
 
 ## New site
 
@@ -19,7 +18,7 @@ bun --version
 
 ### Create a site
 
-Once the release is available, choose a folder with no existing `handbook/`. Use a trusted template, as installing dependencies can run scripts.
+Choose a folder with no existing `handbook/`. Use a trusted template, as installing dependencies can run scripts.
 
 ```sh
 bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-alpha.2 --yes --no-git --no-ai

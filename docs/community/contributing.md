@@ -125,6 +125,8 @@ Check the package name, npm scope ownership and publishing permissions separatel
 
 After an authorised npm release, check the registry metadata and integrity against the reviewed archive. Install that exact version in a clean project. Follow the repository’s signing and tag verification requirements before creating a matching GitHub pre-release. Test the tagged starter with the public registry before publishing its installation instructions. Deploy the documentation separately, with approval and the last working revision available for rollback.
 
+To mirror an approved release to GitHub Packages, run [Publish to GitHub Packages](https://github.com/dogitect/astro-hermit/actions/workflows/packages.yml) on the verified version tag. Supply the reviewed archive’s full `sha512-…` integrity value. The workflow downloads the npm archive, checks it against the tag and digest, then compares the GitHub download byte for byte. It mirrors the `alpha` and `latest` tags that point to this version on npm. Check the package’s visibility separately. [GitHub’s npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication even for public packages. The starter uses the public npm registry.
+
 ## Send a focused pull request
 
 Review your diff for unrelated changes, personal paths, credentials and generated output. Use a short English commit subject such as `docs: clarify the preview command`. Read the signing and verification instructions in `AGENTS.md` at the root of your checkout.

@@ -27,9 +27,9 @@ If the second command prints nothing, use the commit identifier when [reporting 
 
 ## Version notes
 
-### 0.1.0-alpha.2 · unpublished candidate
+### 0.1.0-alpha.2 · published pre-release
 
-The starter contains one page and the files that connect it to Astro. Bun installs the theme as a versioned integration. You can change the theme version without recreating the project. The Markdown folder, YAML keys, frontmatter and public paths carry over from Alpha.1. Existing source sites need a [one-off migration](/setup/migration-guide/).
+The [Alpha.2](https://github.com/dogitect/astro-hermit/releases/tag/v0.1.0-alpha.2) starter contains one page and the files that connect it to Astro. Bun installs the theme as a versioned integration. You can change the theme version without recreating the project. The Markdown folder, YAML keys, frontmatter and public paths carry over from Alpha.1. Existing source sites need a [one-off migration](/setup/migration-guide/).
 
 ### 0.1.0-alpha.1 · published pre-release
 

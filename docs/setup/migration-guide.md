@@ -5,8 +5,7 @@ description: Move an Alpha.1 source site to the Hermit package without changing 
 
 Use this guide once if `astro.config.mjs` imports `./theme/config.mjs`. If it already imports the package, follow [Upgrade an existing site](/setup/installation/#upgrade-an-existing-site).
 
-> [!NOTE] Alpha.2 preview
-> The package name and version below are candidates. Wait for a [published release](https://github.com/dogitect/astro-hermit/releases) confirming both before installing from the registry. Keep your working site and deployment in place while you test.
+This guide targets [Alpha.2](https://github.com/dogitect/astro-hermit/releases/tag/v0.1.0-alpha.2). Keep your working site and deployment in place while you test.
 
 ## Save a baseline
 
@@ -41,9 +40,9 @@ If your site relies on a modified component or Markdown transform, pause until y
 
 ## Switch the imports
 
-Check the target [release notes](/community/releases-and-licence/#version-notes). The candidate expects Node.js 22.23.4 or later, Astro `^7.5.3`, `@astrojs/react` at `^7.1.11` and both `react` and `react-dom` at `^19.3.1`. Alpha.1 already lists these dependencies. Check the versions in your lockfile before installing. Review any required Astro upgrade separately.
+Check the target [release notes](/community/releases-and-licence/#version-notes). Alpha.2 expects Node.js 22.23.4 or later, Astro `^7.5.3`, `@astrojs/react` at `^7.1.11` and both `react` and `react-dom` at `^19.3.1`. Alpha.1 already lists these dependencies. Check the versions in your lockfile before installing. Review any required Astro upgrade separately.
 
-After publication, install the exact version in your migration branch or copy. Keep the existing dependency overrides and any dependencies used by your own code.
+Install the exact version in your migration branch or copy. Keep the existing dependency overrides and any dependencies used by your own code.
 
 ```sh
 bun add @dogitect/astro-hermit@0.1.0-alpha.2 --exact

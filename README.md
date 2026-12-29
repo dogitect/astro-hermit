@@ -4,9 +4,9 @@ Astro Hermit is a reading-first documentation theme for [Astro](https://astro.bu
 
 ## Create a handbook
 
-> **Alpha.2 preview.** The package and starter tag below are unpublished. To start today, follow the [released Alpha.1 guide](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.1/docs/setup/installation.md).
+The starter pins [Astro Hermit 0.1.0-alpha.2](https://www.npmjs.com/package/@dogitect/astro-hermit/v/0.1.0-alpha.2), a pre-release.
 
-The planned starter needs [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](https://bun.sh/docs/installation) 1.5.0. Once the release is available, run these commands from a folder with no existing `handbook/`.
+Install [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](https://bun.sh/docs/installation) 1.5.0. Run these commands from a folder with no existing `handbook/`.
 
 ```sh
 bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-alpha.2 --yes --no-git --no-ai
@@ -39,7 +39,7 @@ Check a nested page, a search result and an image. Publish the contents of `dist
 
 ## Run the documentation site
 
-To try the candidate now, run these commands at the root of this checkout. Bun connects the documentation site to the local theme package.
+Run these commands at the root of this checkout. Bun connects the documentation site to the local theme package.
 
 ```sh
 bun install --frozen-lockfile
