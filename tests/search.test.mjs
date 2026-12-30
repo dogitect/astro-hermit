@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { searchIndex } from '../theme/lib/indexer.ts';
 import { loadIndex, search, suggestSpelling } from '../theme/lib/search.ts';
 
 const guide = {
@@ -63,4 +64,27 @@ test('search rejects malformed data and URLs that could leave the site', async (
   }
   await assert.rejects(read([{ ...guide, text: null }]), /Invalid search index/);
   await assert.rejects(read({ error: 'Not found' }), /Invalid search index/);
+});
+
+test('search keeps full sections, nested destinations and note text at each marker', () => {
+  const html = `<h2 id="intro">Intro</h2>
+    <p>${'a'.repeat(4100)} finalword <button class="annotation-marker" popovertarget="n"></button></p>
+    <details><summary>More</summary><h3 id="nested">Nested</h3><p>Inside</p></details>
+    <p>Outside</p><h2 id="next">Next</h2>
+    <div class="code-toolbar"><span class="code-title">sample.ts</span><button>Copy</button></div>
+    <p><button class="annotation-marker" popovertarget="shared"></button></p>
+    <div class="annotation" popover id="n">Keep the same URL
+      <button class="annotation-marker" popovertarget="shared"></button></div>
+    <div class="annotation" popover id="shared">Shared text
+      <button class="annotation-marker" popovertarget="shared"></button></div>`;
+  const entry = { data: { title: guide.title }, rendered: { html } };
+  const rows = searchIndex([{ label: guide.group, pages: [{ entry, url: guide.url }] }]);
+  const links = (term) => search(rows, term).map((match) => match.url);
+  assert.deepEqual(links('Keep the same URL'), [guide.url + '#intro']);
+  assert.deepEqual(links('finalword'), [guide.url + '#intro']);
+  assert.deepEqual(links('Inside'), [guide.url + '#nested']);
+  assert.deepEqual(links('Outside'), [guide.url + '#intro']);
+  assert.deepEqual(links('sample.ts'), [guide.url + '#next']);
+  assert.deepEqual(links('Copy'), []);
+  assert.deepEqual(links('Shared text'), [guide.url + '#intro', guide.url + '#next']);
 });
