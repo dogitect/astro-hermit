@@ -254,6 +254,37 @@ async function checkAccent(page, color) {
   assert.deepEqual(actual, Array(4).fill(rgb(color)));
 }
 
+async function delayedAppearance(page) {
+  const trigger = page.locator('.appearance:enabled');
+  await trigger.waitFor();
+  const chunk = /\/dropdown-menu\.[^/]+\.js$/;
+  const initial = await page.evaluate(() =>
+    performance.getEntriesByType('resource').map((entry) => entry.name),
+  );
+  assert.ok(!initial.some((url) => chunk.test(url)));
+  const held = Promise.withResolvers();
+  await page.route(
+    chunk,
+    async (route) => {
+      await held.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    const request = page.waitForRequest(chunk);
+    await trigger.press('Enter');
+    await request;
+    await page.keyboard.press('Escape');
+    await trigger.press('ArrowUp');
+  } finally {
+    held.resolve();
+  }
+  await page.getByRole('menuitemradio', { name: 'System' }).and(page.locator(':focus')).waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.appearance:focus').waitFor();
+}
+
 async function appearance(page, light, dark) {
   const trigger = page.locator('.appearance');
   const popup = page.getByRole('menu', { name: 'Appearance' });
@@ -882,6 +913,7 @@ try {
     assert.ok(await page.locator('.skip').evaluate((el) => document.activeElement === el));
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'hermit-main');
+    await delayedAppearance(page);
     await appearance(page, '145BC6', '8BB9FF');
     await previewAccentsOnPage(page, address, 'blue');
     await search(page, address);
