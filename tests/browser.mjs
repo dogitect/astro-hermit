@@ -887,6 +887,15 @@ async function hiddenMatches(page, address) {
   await plain.waitFor();
   await page.reload();
   await plain.waitFor();
+  await page.goto(address + 'citations/');
+  const ref = page.locator('[data-footnote-ref]').nth(1);
+  await ref.focus();
+  await page.locator('#hermit-tooltip:popover-open').waitFor();
+  assert.match(await page.locator('#hermit-tooltip').innerText(), /Crimson/);
+  await ref.press('Enter');
+  await page.locator('li:target').filter({ hasText: 'Crimson' }).waitFor();
+  await page.locator('[data-footnote-backref]').nth(1).press('Enter');
+  assert.equal(await ref.evaluate((node) => node.matches(':target')), true);
   await page.goto(article + '#notice-1');
   await page.locator('h2#notice-1:focus').waitFor();
 }
@@ -1169,6 +1178,8 @@ try {
     {
       'index.md':
         "---\ntitle: Hello\nupdated: '2025-01-01'\ncopyright: null\nlicence: null\n---\n## Welcome\n\n[See the site](/) and read `index.md`.\n\n[Examples](/images/intro/?test=1#inline-note)\n\n![Stages](/images/publishing.svg)",
+      'citations.md':
+        '---\ntitle: Citations\n---\n## Footnote label\n\n## User content fn red\n\n## User content fnref red\n\nA[^red], B[^red], C[^red-2].\n\n[^red]: Crimson\n\n[^red-2]: Rose',
       'notice.md': '---\ntitle: Plain notice\n---\n\n> [!NOTE]- A note\n> Plain notice body',
       'hidden.md': [
         '---\ntitle: Platform guide\n---',

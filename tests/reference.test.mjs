@@ -520,3 +520,32 @@ test('symbol headings use stable bookmarks without taking existing slugs', async
     assert.deepEqual((await render(source)).metadata.headings, metadata.headings);
   }
 });
+
+test('footnotes preserve headings, distinct citations and their return destinations', async () => {
+  const { nodes, tags, metadata } = await render(
+    '## Footnote label\n\n## User content fn red\n\n## User content fnref red\n\n## Footnote label 2\n\nOne[^red] two[^red] three[^red-2].\n\n[^red]: Crimson\n\n[^red-2]: Rose',
+  );
+  const ids = nodes.map((n) => n.properties.id).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length);
+  const headings = tags('h2').map((n) => n.properties.id);
+  assert.deepEqual(headings.slice(0, 4), [
+    'footnote-label',
+    'user-content-fn-red',
+    'user-content-fnref-red',
+    'footnote-label-2',
+  ]);
+  assert.deepEqual(
+    metadata.headings.map((h) => h.slug),
+    headings,
+  );
+  const refs = nodes.filter((n) => n.properties.dataFootnoteRef !== undefined);
+  const back = nodes.filter((n) => n.properties.dataFootnoteBackref !== undefined);
+  assert.deepEqual(
+    back.map((n) => n.properties.href),
+    refs.map((n) => '#' + n.properties.id),
+  );
+  for (const [i, n] of refs.entries()) {
+    assert.deepEqual(n.properties.ariaDescribedBy, [headings.at(-1)]);
+    assert.equal(n.properties.href, '#' + tags('li')[i === 2 ? 1 : 0].properties.id);
+  }
+});

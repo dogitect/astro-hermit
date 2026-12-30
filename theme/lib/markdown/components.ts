@@ -347,6 +347,9 @@ export function componentIds(): ReturnType<RehypePlugin> {
     const reserved = new Set<string>();
     const unnamed: Element[] = [];
     const noticeBodies: Element[] = [];
+    const footnotes: Element[] = [];
+    const references = new Map<string, Element[]>();
+    const generated = new Set<string>();
     const controls = new Map<string, Element>();
     const links: Element[] = [];
     visit(root, 'element', (node, _, parent) => {
@@ -359,6 +362,22 @@ export function componentIds(): ReturnType<RehypePlugin> {
       const tab = parent?.type === 'element' && has(parent, 'tab-strip');
       if (tab || popoverTarget) links.push(node);
       if (typeof id !== 'string') return;
+      if (node.properties.dataFootnoteRef !== undefined) {
+        const target = String(node.properties.href);
+        const refs = references.get(target) ?? [];
+        refs.push(node);
+        references.set(target, refs);
+        generated.add(id);
+        return;
+      }
+      if (
+        (id === 'footnote-label' && parent?.type === 'element' && has(parent, 'footnotes')) ||
+        (node.tagName === 'li' && id.startsWith('user-content-fn-'))
+      ) {
+        footnotes.push(node);
+        generated.add(id);
+        return;
+      }
       if (!id && /^h[1-6]$/.test(node.tagName)) unnamed.push(node);
       if (tab || has(node, 'content-tabs') || has(node, 'tab-panel') || has(node, 'annotation'))
         controls.set(id, node);
@@ -384,6 +403,44 @@ export function componentIds(): ReturnType<RehypePlugin> {
       while (reserved.has(id + '-' + suffix) || controls.has(id + '-' + suffix)) suffix++;
       node.properties.id = id + '-' + suffix;
       reserved.add(node.properties.id);
+    }
+    // Keep the original ID of each unambiguous note or citation. A repeated
+    // citation of 'red' can otherwise take the first citation ID for 'red-2'.
+    function allocate(node: Element) {
+      const base = String(node.properties.id);
+      let id = base;
+      if (reserved.has(id) || controls.has(id)) {
+        let suffix = 2;
+        do id = base + '-' + suffix++;
+        while (reserved.has(id) || controls.has(id) || generated.has(id));
+      }
+      reserved.add(id);
+      node.properties.id = id;
+      return id;
+    }
+    let label = 'footnote-label';
+    for (const node of footnotes) {
+      const original = String(node.properties.id);
+      const id = allocate(node);
+      if (original === 'footnote-label') {
+        label = id;
+        // The generated Footnotes heading follows the author's headings.
+        const heading = file.data.astro?.headings?.findLast((h) => h.slug === original);
+        if (heading) heading.slug = id;
+        continue;
+      }
+      const returns = new Map<string, string>();
+      for (const ref of references.get('#' + original) ?? []) {
+        const previous = '#' + ref.properties.id;
+        returns.set(previous, '#' + allocate(ref));
+        ref.properties.href = '#' + id;
+        ref.properties.ariaDescribedBy = [label];
+      }
+      visit(node, 'element', ({ properties }) => {
+        if (properties.dataFootnoteBackref === undefined) return;
+        const destination = returns.get(String(properties.href));
+        if (destination) properties.href = destination;
+      });
     }
     let noticeNumber = 0;
     for (const body of noticeBodies) {
