@@ -1,13 +1,14 @@
 ---
 import type { MarkdownHeading } from 'astro';
 interface Props {
+  id: string;
   headings: MarkdownHeading[];
 }
-const { headings } = Astro.props;
+const { id, headings } = Astro.props;
 const title = 'On this page';
 ---
 
-<nav class="page-outline" id="hermit-outline" aria-label={title}>
+<nav class="page-outline" id={id} aria-label={title}>
   <div class="outline-rule">
     <div class="outline-title flex items-center justify-between">
       {title}

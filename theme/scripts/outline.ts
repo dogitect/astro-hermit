@@ -109,8 +109,9 @@ function track(
   else window.addEventListener('load', fromHash, { once: true });
 }
 
-const outline = document.getElementById('hermit-outline');
+const outline = document.querySelector<HTMLElement>('.reader > .page-outline');
 const header = document.querySelector('header');
 const article = document.querySelector('article');
-const sheet = document.querySelector<HTMLDialogElement>('#hermit-sheet');
-if (outline && article && header && sheet) track(outline, header, article, sheet);
+const sheet = document.querySelector('.reader-sheet');
+if (outline && article && header && sheet instanceof HTMLDialogElement)
+  track(outline, header, article, sheet);

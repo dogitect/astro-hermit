@@ -4,15 +4,17 @@ import Appearance from './Appearance';
 import Repository from './Repository.astro';
 
 interface Props {
+  sidebarId: string;
+  treeId: string;
   current?: DocumentPage;
   groups: Group[];
 }
-const { current, groups } = Astro.props;
+const { current, groups, sidebarId, treeId } = Astro.props;
 const label = 'Documentation';
 ---
 
-<aside class="sidebar" id="hermit-sidebar">
-  <nav id="hermit-tree" aria-label={label}>
+<aside class="sidebar" id={sidebarId}>
+  <nav class="reader-tree" id={treeId} aria-label={label}>
     {groups.map(({ label: name, collapsed, pages }) => (
       <details class="nav-group" open={!collapsed || pages.some((p) => p.slug === current?.slug)}>
         <summary>
@@ -37,7 +39,7 @@ const label = 'Documentation';
     <button
       type="button"
       class="tree-toggle"
-      aria-controls="hermit-tree"
+      aria-controls={treeId}
       aria-expanded="true"
       data-open="Open navigation"
       data-close="Collapse navigation"

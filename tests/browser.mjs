@@ -853,6 +853,33 @@ async function missing(page, address) {
   await page.waitForURL(address);
 }
 
+async function bookmarks(page, address) {
+  await page.goto(address + 'preview/');
+  const ids = await page.locator('[id]').evaluateAll((nodes) => nodes.map((n) => n.id));
+  assert.equal(ids.length, new Set(ids).size);
+  for (const [control, target] of [
+    ['.tree-toggle', '.sidebar nav'],
+    ['.outline-open', '.page-outline'],
+  ]) {
+    assert.equal(
+      await page.locator(control).getAttribute('aria-controls'),
+      await page.locator(target).getAttribute('id'),
+    );
+  }
+  await page.locator('.skip').press('Enter');
+  await page.locator('main:focus').waitFor();
+  await page.locator('.page-outline a[href="#hermit-main"]').click();
+  await page.locator('h2#hermit-main:focus').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.tree-toggle').click();
+  await page.locator('dialog:modal .sidebar').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.reader .tree-toggle:focus').waitFor();
+  await page.locator('.outline-open').click();
+  await page.locator('dialog:modal a[href="#hermit-drawer"]').press('Enter');
+  await page.locator('h2#hermit-drawer:focus').waitFor();
+}
+
 async function customSite(page, address) {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.locator('html[data-mode=system][data-theme=dark]').waitFor();
@@ -886,7 +913,7 @@ async function customSite(page, address) {
   await page.keyboard.press('Escape');
   await page.locator('#hermit-tree a').filter({ hasText: 'Preview' }).click();
   await page.waitForURL(address + 'preview/');
-  await page.locator('#hermit-outline a[href="#astro"]').click();
+  await page.locator('nav.page-outline a[href="#astro"]').click();
   await page.waitForURL(address + 'preview/#astro');
   assert.deepEqual(await page.locator('.attribution p').allInnerTexts(), [
     'Site authors',
@@ -915,6 +942,8 @@ async function customSite(page, address) {
   await accessible(page);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.ok(await page.locator('.search-dialog').isHidden());
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await bookmarks(page, address);
 }
 
 try {
@@ -1065,8 +1094,17 @@ try {
         '## Tabs set two',
         ':::tabs{#set}\n::tab[One]\nFirst\n\n::tab[Two]\n### Hidden heading\n\nNested destination\n:::',
       ].join('\n\n'),
-      'preview.md':
-        '---\ntitle: Preview\nlicence: {label: Custom terms}\n---\n## Astro\n\nBuild and preview.',
+      'preview.md': [
+        '---\ntitle: Preview\nlicence: {label: Custom terms}\n---\n## Astro',
+        'Build and preview.',
+        '## Hermit drawer',
+        '## Hermit drawer 2',
+        '## Hermit sidebar',
+        '## Hermit tree',
+        '## Hermit outline',
+        '## Hermit main',
+        '## Hermit sheet',
+      ].join('\n\n'),
     },
   );
   console.log('Reader checks passed');

@@ -20,6 +20,16 @@ interface Props {
   headings?: MarkdownHeading[];
 }
 const { title, current, groups, headings = [] } = Astro.props;
+// Give article bookmarks priority over layout IDs, including custom heading slugs.
+const slugs = new Set(headings.map(({ slug }) => slug));
+function layoutId(name: string) {
+  const base = 'hermit-' + name;
+  let id = base;
+  for (let i = 2; slugs.has(id); i++) id = base + '-' + i;
+  return id;
+}
+const mainId = layoutId('main');
+const outlineId = layoutId('outline');
 const outline = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const {
   base,
@@ -90,7 +100,7 @@ const styles =
     </script>
   </head>
   <body>
-    <a class="skip" href="#hermit-main">
+    <a class="skip" href={'#' + mainId}>
       Skip to content
     </a>
     <header class="site-header">
@@ -104,7 +114,7 @@ const styles =
             class="outline-open"
             type="button"
             aria-label="On this page"
-            aria-controls="hermit-outline"
+            aria-controls={outlineId}
             aria-haspopup="dialog"
           >
             <span class="icon icon-list" aria-hidden="true"></span>
@@ -113,15 +123,25 @@ const styles =
       </div>
     </header>
     <div class:list={['reader', { 'has-outline': outline.length > 0 }]}>
-      <Sidebar {current} {groups} />
-      <main id="hermit-main" tabindex="-1">
+      <Sidebar {current} {groups} sidebarId={layoutId('sidebar')} treeId={layoutId('tree')} />
+      <main class="reader-main" id={mainId} tabindex="-1">
         <slot />
       </main>
-      {outline.length > 0 && <Outline headings={outline} />}
+      {outline.length > 0 && <Outline id={outlineId} headings={outline} />}
     </div>
-    <dialog id="hermit-drawer" aria-label="Documentation" closedby="any"></dialog>
+    <dialog
+      class="reader-drawer"
+      id={layoutId('drawer')}
+      aria-label="Documentation"
+      closedby="any"
+    ></dialog>
     {outline.length > 0 && (
-      <dialog id="hermit-sheet" aria-label="On this page" closedby="any"></dialog>
+      <dialog
+        class="reader-sheet"
+        id={layoutId('sheet')}
+        aria-label="On this page"
+        closedby="any"
+      ></dialog>
     )}
     <script>
       import '../scripts/reader';

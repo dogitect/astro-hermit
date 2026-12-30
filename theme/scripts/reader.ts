@@ -54,7 +54,7 @@ function bindTree(side: HTMLElement, toggle: HTMLButtonElement, dialog: HTMLDial
   state.treeReady = '';
   sync();
 }
-const side = document.getElementById('hermit-sidebar');
+const side = document.querySelector<HTMLElement>('.reader > .sidebar');
 const toggle = document.querySelector<HTMLButtonElement>('.tree-toggle');
-const drawer = document.querySelector<HTMLDialogElement>('#hermit-drawer');
-if (side && toggle && drawer) bindTree(side, toggle, drawer);
+const drawer = document.querySelector('.reader-drawer');
+if (side && toggle && drawer instanceof HTMLDialogElement) bindTree(side, toggle, drawer);
