@@ -61,6 +61,7 @@ test('link checking is optional and checks local HTML fragments, redirects and a
     '#intro',
     'guide/?view=1#%73etup',
     'old/#setup',
+    'old/index.html#setup',
     'guide/#code-1-L9-L10',
     'sample.txt',
     'https://other.example/unknown/',
@@ -68,6 +69,8 @@ test('link checking is optional and checks local HTML fragments, redirects and a
     '//cdn.example.org/',
   ]);
   await check(true);
+  home(['old/index.html#gone']);
+  await assert.rejects(check(true), /old\/index\.html#gone/);
   home(['guide/#code-1-L9-L11', 'guide/#code-1-L10-L9']);
   await assert.rejects(check(true), /L9-L11[\s\S]*L10-L9/);
 });

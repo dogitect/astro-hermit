@@ -14,7 +14,7 @@ function decode(value) {
   }
 }
 
-/** @typedef {{ ids: Set<string>, selectable: Set<string> }} Page */
+/** @typedef {{ redirect: string | undefined, ids: Set<string>, selectable: Set<string> }} Page */
 
 /** @param {Page} page @param {string} fragment */
 function hasFragment({ ids, selectable }, fragment) {
@@ -78,7 +78,9 @@ export function checkLinks(dir, site, trailingSlash) {
       }
     });
     const route = file.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
-    const target = { ids, selectable };
+    // Every alias of this file follows the same redirect, including /old/index.html.
+    const from = route.slice(base.length - 1).replace(/\/?$/, '/');
+    const target = { ids, selectable, redirect: site.redirects?.[from] };
     targets.set(file, target);
     targets.set(route, target);
     if (route.endsWith('/') && route !== base) targets.set(route.slice(0, -1), target);
@@ -95,11 +97,10 @@ export function checkLinks(dir, site, trailingSlash) {
       const path = url && decode(url.pathname);
       if (path && !path.startsWith(base) && path !== base.slice(0, -1)) continue;
       const local = path === base.slice(0, -1) ? base : path;
-      let target = local && targets.get(local);
-      if (local && target && site.redirects) {
-        const from = local.slice(base.length - 1).replace(/\/?$/, '/');
-        const to = site.redirects[from];
-        if (to) target = targets.get(base + to.slice(1));
+      let target = local ? targets.get(local) : undefined;
+      if (target?.redirect) {
+        const destination = base + target.redirect.slice(1);
+        target = targets.get(destination) ?? targets.get(destination.slice(0, -1));
       }
       const fragment = decode(url?.hash.slice(1).split(':~:', 1)[0] ?? '');
       if (!url || target === undefined || (target && !hasFragment(target, fragment)))

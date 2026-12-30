@@ -206,7 +206,7 @@ try {
       '',
       '## Verify the route',
       '',
-      'Check the DNS record. [Home](/)',
+      'Check the DNS record. [Home](/) [Moved](/previous/index.html#verify-the-route)',
       '',
       '![A local copy](./publishing.svg)',
       '',
