@@ -502,3 +502,21 @@ test('headings keep their slugs when notes, tab panels and labels share them', a
     '#' + find('tab-panel')[0].properties.id,
   );
 });
+
+test('symbol headings use stable bookmarks without taking existing slugs', async () => {
+  for (const title of ['🚀', '!!!']) {
+    const source = ['## ' + title, '## Section', '## Section 2', '### ' + title].join('\n\n');
+    const { metadata, nodes } = await render(source);
+    const ids = nodes
+      .filter((node) => /^h[23]$/.test(node.tagName))
+      .map((node) => node.properties.id);
+    assert.ok(ids.every(Boolean));
+    assert.equal(new Set(ids).size, 4);
+    assert.deepEqual(ids.slice(1, 3), ['section', 'section-2']);
+    assert.deepEqual(
+      metadata.headings.map((heading) => heading.slug),
+      ids,
+    );
+    assert.deepEqual((await render(source)).metadata.headings, metadata.headings);
+  }
+});

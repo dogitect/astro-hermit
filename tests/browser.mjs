@@ -909,6 +909,18 @@ async function bookmarks(page, address) {
   await page.locator('.outline-open').click();
   await page.locator('dialog:modal a[href="#hermit-drawer"]').press('Enter');
   await page.locator('h2#hermit-drawer:focus').waitFor();
+
+  const symbol = await page.locator('h2').filter({ hasText: '🚀' }).getAttribute('id');
+  assert.ok(symbol);
+  assert.equal(
+    await page.locator('.page-outline a').filter({ hasText: '🚀' }).getAttribute('href'),
+    '#' + symbol,
+  );
+  await page.locator('.search-trigger').click();
+  await page.getByRole('combobox').fill('Launchpad');
+  await page.getByRole('option').filter({ hasText: '🚀' }).click();
+  await page.waitForURL(address + 'preview/#' + symbol);
+  await page.locator('h2:focus').filter({ hasText: '🚀' }).waitFor();
 }
 
 async function customSite(page, address) {
@@ -1135,6 +1147,8 @@ try {
         '## Hermit outline',
         '## Hermit main',
         '## Hermit sheet',
+        '## 🚀',
+        'Launchpad',
       ].join('\n\n'),
     },
   );

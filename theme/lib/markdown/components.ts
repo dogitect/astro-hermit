@@ -1,3 +1,4 @@
+import type { RehypePlugin } from '@astrojs/markdown-remark';
 import type { Element, ElementContent, Root } from 'hast';
 import { visit } from 'unist-util-visit';
 import { withBase } from '../paths.mjs';
@@ -341,9 +342,10 @@ export function readerMarkup(options: ReaderOptions & { base: string }) {
 }
 
 // Astro assigns slugs after decoration. Keep those bookmarks and move only conflicting controls.
-export function componentIds() {
-  return (root: Root) => {
+export function componentIds(): ReturnType<RehypePlugin> {
+  return (root, file) => {
     const reserved = new Set<string>();
+    const unnamed: Element[] = [];
     const controls = new Map<string, Element>();
     const links: Element[] = [];
     visit(root, 'element', (node, _, parent) => {
@@ -351,10 +353,25 @@ export function componentIds() {
       const tab = parent?.type === 'element' && has(parent, 'tab-strip');
       if (tab || popoverTarget) links.push(node);
       if (typeof id !== 'string') return;
+      if (!id && /^h[1-6]$/.test(node.tagName)) unnamed.push(node);
       if (tab || has(node, 'content-tabs') || has(node, 'tab-panel') || has(node, 'annotation'))
         controls.set(id, node);
       else reserved.add(id);
     });
+    // Astro has already recorded the outline in document order.
+    if (unnamed.length) {
+      const headings = file.data.astro?.headings?.filter((heading) => !heading.slug);
+      let suffix = 1;
+      for (const [index, node] of unnamed.entries()) {
+        const heading = headings?.[index];
+        if (!heading) throw new Error('Missing metadata for a heading without a slug.');
+        let id = 'section';
+        while (reserved.has(id) || controls.has(id)) id = 'section-' + ++suffix;
+        node.properties.id = id;
+        heading.slug = id;
+        reserved.add(id);
+      }
+    }
     for (const [id, node] of controls) {
       if (!reserved.has(id)) continue;
       let suffix = 2;
