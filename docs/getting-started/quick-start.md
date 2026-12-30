@@ -7,10 +7,12 @@ Install [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](htt
 
 ## Create the handbook
 
+Check that Beta.1 appears in [GitHub Releases](https://github.com/dogitect/astro-hermit/releases). Until then, use the [Alpha.3 quick start](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.3/docs/getting-started/quick-start.md).
+
 Choose a folder with no existing `handbook/` and run the [Astro project creator](https://docs.astro.build/en/install-and-setup/).
 
 ```sh
-bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-alpha.3 --yes --no-git --no-ai
+bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-beta.1 --yes --no-git --no-ai
 cd handbook
 bun run dev
 ```

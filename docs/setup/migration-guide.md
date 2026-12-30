@@ -5,7 +5,7 @@ description: Move an Alpha.1 source site to the Hermit package without changing 
 
 Use this guide once if `astro.config.mjs` imports `./theme/config.mjs`. If it already imports the package, follow [Upgrade an existing site](/setup/installation/#upgrade-an-existing-site).
 
-This guide targets [Alpha.3](https://github.com/dogitect/astro-hermit/releases/tag/v0.1.0-alpha.3). Keep your working site and deployment in place while you test.
+This guide targets `0.1.0-beta.1`. Until Beta.1 appears in [GitHub Releases](https://github.com/dogitect/astro-hermit/releases), use the [Alpha.3 migration guide](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.3/docs/setup/migration-guide.md). Keep your working site and deployment in place while you test.
 
 ## Save a baseline
 
@@ -40,12 +40,12 @@ If your site relies on a modified component or Markdown transform, pause until y
 
 ## Switch the imports
 
-Check the target [release notes](/community/releases-and-licence/#version-notes). Alpha.3 expects Node.js 22.23.4 or later, Astro `^7.5.3`, `@astrojs/react` at `^7.1.11` and both `react` and `react-dom` at `^19.3.1`. Alpha.1 already lists these dependencies. Check the versions in your lockfile before installing. Review any required Astro upgrade separately.
+Check the target [release notes](/community/releases-and-licence/#version-notes). Beta.1 expects Node.js 22.23.4 or later, Astro `^7.5.3`, `@astrojs/react` at `^7.1.11` and both `react` and `react-dom` at `^19.3.1`. Alpha.1 already lists these dependencies. Check the versions in your lockfile before installing. Review any required Astro upgrade separately.
 
 Install the exact version in your migration branch or copy. Keep the existing dependency overrides and any dependencies used by your own code.
 
 ```sh
-bun add @dogitect/astro-hermit@0.1.0-alpha.3 --exact
+bun add @dogitect/astro-hermit@0.1.0-beta.1 --exact
 ```
 
 In `astro.config.mjs`, replace only the import from `./theme/config.mjs`.
@@ -64,7 +64,7 @@ Keep the collection loader, redirect page, site URL, base path and other Astro o
 
 ### Preserve a custom style sheet
 
-Skip this step for an unmodified theme. If you imported your own CSS from the old theme, keep those rules in a site-owned file such as `src/team.css`. For Alpha.3, you can include it at build time through Astro’s `vite` option. Add this property inside `defineConfig`, alongside `integrations`. If you already have a `vite` block, merge the plugin into its list.
+Skip this step for an unmodified theme. If you imported your own CSS from the old theme, keep those rules in a site-owned file such as `src/team.css`. For Beta.1, you can include it at build time through Astro’s `vite` option. Add this property inside `defineConfig`, alongside `integrations`. If you already have a `vite` block, merge the plugin into its list.
 
 ```text title="astro.config.mjs"
 vite: {

@@ -1,6 +1,6 @@
 {
   "name": "@dogitect/astro-hermit",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-beta.1",
   "description": "A reading-first documentation theme for Astro.",
   "type": "module",
   "license": "MIT",
@@ -14,7 +14,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "alpha"
+    "tag": "beta"
   },
   "exports": {
     ".": {

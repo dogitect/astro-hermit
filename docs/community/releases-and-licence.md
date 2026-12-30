@@ -27,6 +27,12 @@ If the second command prints nothing, use the commit identifier when [reporting 
 
 ## Version notes
 
+### 0.1.0-beta.1 · first beta
+
+Search now finds text at the end of long sections and takes you to the right tab. The article outline stays accessible at tablet widths. If scripts fail to load, you can still follow the navigation and section links.
+
+Check [GitHub Releases](https://github.com/dogitect/astro-hermit/releases) for availability before you [upgrade in place](/setup/installation/#upgrade-an-existing-site). Sites using Alpha.3 can keep their Markdown, configuration and URLs. If your own CSS targets a layout ID such as `#hermit-main`, use `.reader-main` instead. When a heading shares that ID, the heading keeps its bookmark and the layout element gets a different ID.
+
 ### 0.1.0-alpha.3 · published pre-release
 
 [Alpha.3](https://github.com/dogitect/astro-hermit/releases/tag/v0.1.0-alpha.3) adds npm provenance so you can trace the package to its signed source revision. The release workflow checks that npm and GitHub Packages serve the same archive with matching distribution tags. If you use Alpha.2, [update the dependency in place](/setup/installation/#upgrade-an-existing-site). Your Markdown, configuration and URLs stay the same.
