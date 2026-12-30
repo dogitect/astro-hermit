@@ -131,6 +131,18 @@ Start with the issue for the release. Create a branch from the current `main` in
 
 Update `theme/package.json`, the exact dependency in `starter/package.json`, the workspace lockfile, the starter commands and the [version notes](/community/releases-and-licence/#version-notes) together. Run the checks above, inspect the packed files and review dependencies, licences and the secret scan.
 
+### Confirm the installation channels
+
+Check both registries before requesting approval. Until the first stable release, Alpha and Beta advance their own channel and `latest`. The first stable release takes over `latest`. From then on, check the following changes in both registries.
+
+| Release | Tag to advance | Tags to preserve     |
+| ------- | -------------- | -------------------- |
+| Alpha   | `alpha`        | `beta` and `latest`  |
+| Beta    | `beta`         | `alpha` and `latest` |
+| Stable  | `latest`       | `alpha` and `beta`   |
+
+Set the theme’s `publishConfig.tag` to its own channel, or `latest` for Stable. If the registries disagree about the stable default or an unrelated tag, stop and reconcile them before retrying. A later pre-release still needs explicit approval to deploy its documentation to Pages.
+
 ### Write the release notes
 
 Write the commit message in a temporary file outside the checkout. Link the issue in the subject with `Refs #N`. Keep the body for the release notes alone. Actions uses the exact tag as the GitHub Release title and reads the body from the verified commit. This example uses the retrospective issue records for Alpha.3.
@@ -223,7 +235,7 @@ Follow the run for that tag and commit with `gh run view`. The [Alpha.3 run](htt
 1. **Check.** Actions verifies the tag and commit signatures, the merged pull request, the remote tag object and its target at the tip of `main`. It checks the issue references, runs the audits, tests, browser checks and builds, then scans the tested archive and notes before publication.
 2. **Publish.** [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) uses OIDC and records provenance. The trust must allow publishing and distribution tags for `dogitect/astro-hermit`, `release.yml` and the `npm-publish` environment. A short-lived GitHub token publishes the same archive to [GitHub Packages](https://github.com/dogitect/astro-hermit/pkgs/npm/astro-hermit). Both downloads must match the tested bytes and both sets of distribution tags must agree. Check npm provenance against the approved revision, including after a retry.
 3. **Starter.** Actions creates a handbook from the public tag, verifies the installed version, audits the dependencies and builds the site.
-4. **Release.** Actions creates the GitHub Release against the existing tag and reads back the title, body, commit and status. Use `gh release view "$tag"` to check the published notes and credits. A pre-release advances both `latest` and its channel, such as `alpha`, in both package registries. GitHub marks it as a pre-release and reserves its Latest badge for stable releases.
+4. **Release.** Actions creates the GitHub Release against the existing tag and reads back the title, body, commit and status. Use `gh release view "$tag"` to check the published notes and credits. GitHub reserves its Latest badge for stable releases. For a pre-release, verify its own registry channel and the expected default installation as described above.
 5. **Pages.** Actions builds the tagged documentation, deploys it and compares the public home page with the build. Confirm the deployment revision, open the installation guide and test search on the live site.
 
 If a job fails, inspect the first failure. After a transient failure, retry only the failed jobs on the original tag. A registry may already contain the package. The workflow reuses an identical archive and stops on different bytes, a newer version or conflicting unrelated tags. Never move a published tag or overwrite a package. A change to the signed revision needs a new version.

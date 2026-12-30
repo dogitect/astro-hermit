@@ -201,6 +201,9 @@ jobs:
         with:
           name: ${{ needs.check.outputs.artifact }}
           path: ${{ runner.temp }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
       - name: Verify the existing tag and publish the matching release
         env:
           TAG_OBJECT: ${{ needs.check.outputs.object }}
@@ -217,7 +220,7 @@ jobs:
           flags=(--latest)
           prerelease=false
           if [[ "$tag" == *-* ]]; then flags=(--prerelease --latest=false); prerelease=true; fi
-          curl -fsS --max-time 30 'https://registry.npmjs.org/@dogitect%2fastro-hermit' | jq -e --arg v "${tag#v}" '."dist-tags".latest == $v'
+          node .github/release/registries.mjs --verify-published
           # An inaccessible API is never evidence that a release is missing.
           tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
           if ! grep -Fxq "$tag" <<< "$tags"; then

@@ -89,6 +89,10 @@ jobs:
         if: github.event_name == 'push'
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.event_name == 'push'
+        with:
+          node-version: 24.24.0
       - name: Stop a stale deployment on a partial re-run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -101,7 +105,7 @@ jobs:
             exit 0
           fi
           bash .github/release/check-remote.sh
-          curl -fsS --max-time 30 'https://registry.npmjs.org/@dogitect%2fastro-hermit' | jq -e --arg v "${GITHUB_REF_NAME#v}" '."dist-tags".latest == $v'
+          node .github/release/registries.mjs --verify-published
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
       - name: Confirm the public entry page matches this build

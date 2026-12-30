@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { release, checkState, parseVersion } from '../.github/release/registries.mjs';
+import {
+  release,
+  checkState,
+  checkPublished,
+  parseVersion,
+} from '../.github/release/registries.mjs';
 import { renderNotes } from '../.github/release/notes.mjs';
 
 const current = '0.1.0-alpha.2';
 const next = '0.1.0-alpha.3';
-const tags = ['alpha', 'latest'];
 const invalidVersions = [
   'v1.2.3',
   '01.2.3',
@@ -38,12 +42,13 @@ test('the version parser accepts unprefixed strings and identifies the channel',
 
 test('tag, version and starter pin must agree on a supported release', () => {
   for (const [v, expected] of [
-    [next, tags],
+    [next, ['alpha', 'latest']],
     ['0.1.0-beta.1', ['beta', 'latest']],
     ['1.0.0', ['latest']],
   ])
-    assert.deepEqual(release(v, v, 'v' + v), expected);
-  for (const v of invalidVersions) assert.throws(() => release(v, v, 'v' + v));
+    assert.deepEqual(release(v, v, 'v' + v, [registry(current), registry(current)]), expected);
+  for (const v of invalidVersions)
+    assert.throws(() => release(v, v, 'v' + v, [registry(current), registry(current)]));
   assert.throws(() => release(next, '^' + next, 'v' + next), /Starter/);
   assert.throws(() => release(next, next, 'v' + current), /Tag/);
 });
@@ -52,27 +57,86 @@ test('the historical npm staging placeholder is never considered a release', () 
   const npm = registry(current);
   const github = registry(current);
   npm.versions['0.0.0-stage'] = {};
-  checkState(current, tags, [npm, github]);
-  checkState(next, tags, [npm, github]);
-  assert.throws(() => checkState(next, tags, [npm, { ...github, versions: npm.versions }]));
-  assert.throws(() => release('0.0.0-stage', '0.0.0-stage', 'v0.0.0-stage'));
+  checkState(current, [npm, github]);
+  checkState(next, [npm, github]);
+  assert.throws(() => checkState(next, [npm, { ...github, versions: npm.versions }]));
+  assert.throws(() => release('0.0.0-stage', '0.0.0-stage', 'v0.0.0-stage', [npm, github]));
   npm['dist-tags'].latest = '0.0.0-stage';
-  assert.throws(() => checkState(next, tags, [npm, github]));
-  assert.throws(() => checkState(next, tags, [github, registry('1.0.0-stage')]));
+  assert.throws(() => checkState(next, [npm, github]));
+  assert.throws(() => checkState(next, [github, registry('1.0.0-stage')]));
 });
 
 test('a partial publication can resume without rolling back a newer release', () => {
   for (const left of [current, next]) {
-    for (const right of [current, next]) checkState(next, tags, [registry(left), registry(right)]);
+    for (const right of [current, next]) checkState(next, [registry(left), registry(right)]);
   }
-  checkState('0.1.0', ['latest'], [registry(next), registry(next)]);
+  checkState('0.1.0', [registry(next), registry(next)]);
   for (const newer of ['0.1.0-alpha.10', '0.1.0-beta.1', '0.1.0', '0.10.0-alpha.1']) {
-    assert.throws(() => checkState(next, tags, [registry(newer), registry(current)]), /newer/);
-    assert.throws(() => checkState(next, tags, [registry(current), registry(newer)]), /newer/);
+    assert.throws(() => checkState(next, [registry(newer), registry(current)]), /newer/);
+    assert.throws(() => checkState(next, [registry(current), registry(newer)]), /newer/);
   }
   const different = registry(current);
   different['dist-tags'].beta = current;
-  assert.throws(() => checkState(next, tags, [registry(current), different]), /Unrelated/);
+  assert.throws(() => checkState(next, [registry(current), different]), /Unrelated/);
+});
+
+test('Stable keeps both pre-release tags, including on a partial retry', () => {
+  const beta = registry('0.1.0-beta.1');
+  beta['dist-tags'].alpha = next;
+  beta['dist-tags'].beta = '0.1.0-beta.1';
+  const stable = structuredClone(beta);
+  stable.versions['0.1.0'] = {};
+  stable['dist-tags'].latest = '0.1.0';
+  for (const left of [beta, stable]) {
+    for (const right of [beta, stable]) {
+      assert.deepEqual(checkState('0.1.0', [left, right]), ['latest']);
+    }
+  }
+  assert.deepEqual(checkState('0.1.1', [stable, stable]), ['latest']);
+  checkPublished('0.1.0', stable);
+  assert.throws(() => checkPublished('0.1.0-beta.1', stable), /newer/);
+  assert.throws(() => checkPublished('0.1.1', stable), /unavailable/);
+});
+
+test('after Stable, pre-releases leave the default and other channel untouched', () => {
+  for (const channel of ['alpha', 'beta']) {
+    const version = '0.2.0-' + channel + '.1';
+    const stable = registry('0.1.0');
+    stable['dist-tags'].alpha = current;
+    stable['dist-tags'].beta = '0.1.0-beta.1';
+    const partial = structuredClone(stable);
+    partial.versions[version] = {};
+    assert.throws(() => checkPublished(version, partial), /Unexpected npm tag/);
+    partial['dist-tags'][channel] = version;
+    checkPublished(version, partial);
+    for (const left of [stable, partial]) {
+      for (const right of [stable, partial]) {
+        assert.deepEqual(release(version, version, 'v' + version, [left, right]), [channel]);
+      }
+    }
+    assert.throws(() => checkState(version, [stable, registry(current)]), /policies differ/);
+    partial['dist-tags'].latest = version;
+    assert.throws(() => checkState(version, [partial, partial]), /newest stable/);
+    assert.throws(() => checkPublished(version, partial), /newest stable/);
+  }
+});
+
+test('downstream checks require both tags before Stable and the newest stable default afterwards', () => {
+  const state = registry(next);
+  checkPublished(next, state);
+  state.versions[current] = {};
+  state['dist-tags'].latest = current;
+  assert.throws(() => checkPublished(next, state), /Unexpected npm tag/);
+  state.versions['0.0.1'] = {};
+  state.versions['0.0.2'] = {};
+  state['dist-tags'].latest = '0.0.1';
+  assert.throws(() => checkPublished(next, state), /newest stable/);
+  state['dist-tags'].latest = '0.0.2';
+  checkPublished(next, state);
+  state.versions['0.0.0-stage'] = {};
+  checkPublished(next, state);
+  state['dist-tags'].latest = '0.0.0-stage';
+  assert.throws(() => checkPublished(next, state));
 });
 
 test('manual checks have no publishing rights and all delivery stages depend on the checks', () => {
@@ -156,6 +220,13 @@ test('Pages needs an approved main dispatch or a verified release tag', () => {
     );
     assert.equal(guard.env.GH_TOKEN, '${{ secrets.GITHUB_TOKEN }}');
     assert.ok(guard.env.TAG_OBJECT);
+  }
+  for (const job of [release, deploy]) {
+    const script = job.steps.find((step) =>
+      step.run?.includes('bash .github/release/check-remote.sh'),
+    ).run;
+    assert.match(script, /node \.github\/release\/registries\.mjs --verify-published/);
+    assert.doesNotMatch(script, /"dist-tags"\.latest/);
   }
   const guard = deploy.steps.findIndex((step) => step.run?.includes('git/ref/heads/main'));
   assert.ok(guard >= 0 && guard < deploy.steps.findIndex((step) => step.id === 'deployment'));

@@ -28,38 +28,69 @@ export function parseVersion(version) {
   return { rank, channel };
 }
 
-export function release(version, starter, tag) {
-  const { channel } = parseVersion(version);
+export function release(version, starter, tag, states) {
   assert.equal(starter, version, 'Starter must pin the exact theme version');
   assert.equal(tag, 'v' + version, 'Tag must match theme/package.json');
-  return channel ? [channel, 'latest'] : ['latest'];
+  return checkState(version, states);
 }
 
-export function checkState(version, tags, states) {
-  const { rank } = parseVersion(version);
-  const untouched = states.map((state, i) => {
-    assert.equal(state.name, name);
-    assert.ok(state['dist-tags']?.latest, 'No latest tag in registry metadata');
-    for (const existing of Object.keys(state.versions)) {
-      // npm retained this untagged placeholder when it first staged the package.
-      if (
-        registries[i] === npm &&
-        existing === '0.0.0-stage' &&
-        !Object.values(state['dist-tags']).includes(existing)
-      )
-        continue;
-      const other = parseVersion(existing).rank;
-      const index = other.findIndex((n, i) => n !== rank[i]);
-      assert.ok(
-        index === -1 || other[index] < rank[index],
-        'A newer version already exists: ' + existing,
-      );
-    }
+function compare(left, right) {
+  const index = left.findIndex((n, i) => n !== right[i]);
+  return index === -1 ? 0 : left[index] - right[index];
+}
+
+function registryTags(version, state, registry) {
+  const { rank, channel } = parseVersion(version);
+  assert.equal(state.name, name);
+  const latest = state['dist-tags']?.latest;
+  assert.ok(
+    latest && Object.hasOwn(state.versions, latest),
+    'No latest version in registry metadata',
+  );
+  let stable;
+  for (const existing of Object.keys(state.versions)) {
+    // npm retained this untagged placeholder when it first staged the package.
+    if (
+      registry === npm &&
+      existing === '0.0.0-stage' &&
+      !Object.values(state['dist-tags']).includes(existing)
+    )
+      continue;
+    const other = parseVersion(existing);
+    assert.ok(compare(other.rank, rank) <= 0, 'A newer version already exists: ' + existing);
+    if (!other.channel && (!stable || compare(other.rank, stable.rank) > 0))
+      stable = { version: existing, rank: other.rank };
+  }
+  if (!channel) return ['latest'];
+  if (!stable) return [channel, 'latest'];
+  // A missing or moved stable default must never opt a pre-release back into latest.
+  assert.equal(latest, stable.version, 'Expected latest to point to the newest stable version');
+  return [channel];
+}
+
+export function checkState(version, states) {
+  assert.equal(states.length, registries.length);
+  const tags = registryTags(version, states[0], npm);
+  assert.deepEqual(
+    registryTags(version, states[1], github),
+    tags,
+    'Registry channel policies differ',
+  );
+  const untouched = states.map((state) => {
     const keep = { ...state['dist-tags'] };
     for (const tag of tags) delete keep[tag];
     return keep;
   });
   assert.deepEqual(untouched[0], untouched[1], 'Unrelated registry tags differ');
+  return tags;
+}
+
+// Release and Pages jobs have public npm access only. Recheck the exact channel on retries.
+export function checkPublished(version, state) {
+  const tags = registryTags(version, state, npm);
+  assert.ok(Object.hasOwn(state.versions, version), 'Version is unavailable');
+  for (const tag of tags)
+    assert.equal(state['dist-tags'][tag], version, 'Unexpected npm tag: ' + tag);
 }
 
 function headers(registry) {
@@ -153,9 +184,8 @@ async function publish() {
   const { version, name: packageName } = JSON.parse(manifest);
   assert.equal(packageName, name);
   const starter = JSON.parse(readFileSync('starter/package.json'));
-  const tags = release(version, starter.dependencies[name], GITHUB_REF_NAME);
   const before = await Promise.all(registries.map(metadata));
-  checkState(version, tags, before);
+  const tags = release(version, starter.dependencies[name], GITHUB_REF_NAME, before);
   // Check any immutable version on both sides before doing a single write.
   for (const [i, registry] of registries.entries()) {
     if (before[i].versions[version]) await readBack(registry, version, bytes);
@@ -174,7 +204,7 @@ async function publish() {
     await readBack(registry, version, bytes);
   }
   const current = await Promise.all(registries.map(metadata));
-  checkState(version, tags, current);
+  assert.deepEqual(checkState(version, current), tags);
   for (const [i, registry] of registries.entries()) {
     for (const tag of tags) {
       if (current[i]['dist-tags'][tag] !== version)
@@ -182,21 +212,30 @@ async function publish() {
     }
   }
   const after = await Promise.all(registries.map((r) => readBack(r, version, bytes, tags)));
-  assert.deepEqual(after[0]['dist-tags'], after[1]['dist-tags']);
+  assert.deepEqual(checkState(version, after), tags);
+  for (const [i, state] of after.entries()) {
+    const expected = { ...before[i]['dist-tags'] };
+    for (const tag of tags) expected[tag] = version;
+    assert.deepEqual(state['dist-tags'], expected);
+  }
   console.log('Verified both registries', version, SHA256, after[0]['dist-tags']);
 }
 
 if (import.meta.main) {
-  if (process.argv[2] === '--check') {
+  if (process.argv[2] === '--verify-published') {
+    const { version } = JSON.parse(readFileSync('theme/package.json'));
+    assert.equal(process.env.GITHUB_REF_NAME, 'v' + version);
+    checkPublished(version, await metadata(npm));
+  } else if (process.argv[2] === '--check') {
     const { version } = JSON.parse(readFileSync('theme/package.json'));
     const starter = JSON.parse(readFileSync('starter/package.json'));
+    const states = await Promise.all(registries.map(metadata));
     const tags = release(
       version,
       starter.dependencies[name],
       process.env.GITHUB_EVENT_NAME === 'push' ? process.env.GITHUB_REF_NAME : 'v' + version,
+      states,
     );
-    const states = await Promise.all(registries.map(metadata));
-    checkState(version, tags, states);
     // A dispatch can exercise authenticated GitHub downloads without any write permission.
     if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
       const latest = states[0]['dist-tags'].latest;
