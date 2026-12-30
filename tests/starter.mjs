@@ -14,6 +14,7 @@ export function packStarter(directory, origin) {
   const paths = pkg.files.map((file) => file.path);
   for (const file of [
     'config.mjs',
+    'lib/links.mjs',
     'config.d.mts',
     'content.mjs',
     'content.d.mts',

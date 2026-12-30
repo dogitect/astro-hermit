@@ -174,6 +174,16 @@ nav:
 
 List `index.md` exactly once. Use each path once and check its case. A missing file stops the build. A page omitted from an explicit list has no generated route or search entry. Keep private material outside the site altogether.
 
+## check_links
+
+Set `check_links: true` in `_config.yaml` to check links at the end of a static build. The check is off by default. Run `bun run build` and look for the source page and target in each error. For example, `/guide/ → /setup/#install` means the link in the guide needs attention. Check that navigation includes the target article and that the heading still exists.
+
+Hermit reads the generated files locally. It checks article links, HTML fragments and image sources within the site base, including links through configured redirects. It skips other origins and paths outside the site base. It makes no network requests.
+
+```yaml title="_config.yaml"
+check_links: true
+```
+
 ## search
 
 A boolean, default `true`. Search uses a local index of the published articles. Open it with `/` or the search button. The browser loads `search.json` on demand and keeps queries local. Following a match inside a tab or a collapsed notice reveals the matching panel or notice, even if the passage has no heading of its own. Set this to `false` to omit the control and the index.

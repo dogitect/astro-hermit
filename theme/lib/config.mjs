@@ -76,6 +76,7 @@ export const schema = z
     theme: theme.prefault({}),
     nav: z.array(group).min(1).optional(),
     search: z.boolean().default(true),
+    check_links: z.boolean().optional(),
     repo_url: z
       .string()
       .regex(

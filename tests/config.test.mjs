@@ -74,6 +74,7 @@ test('one validated YAML document supplies the defaults and the native Astro int
 test('invalid fields include a YAML path and fail before the site builds', () => {
   for (const [input, message] of [
     [{ site_name: ' ' }, /site_name/],
+    [{ check_links: 'true' }, /check_links/],
     [{ title: 'Example' }, /title/],
     [{ site_url: 'https://example.org/project/' }, /site_url/],
     [{ site_url: 'https://user:pw@example.org' }, /site_url/],
@@ -261,6 +262,7 @@ test('every YAML site example passes the actual reader and integration', async (
       'last_updated',
       'theme',
       'nav',
+      'check_links',
       'search',
       'repo_url',
       'glossary',

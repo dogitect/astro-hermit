@@ -12,13 +12,16 @@ import { markdown } from './dist/markdown.mjs';
  */
 export default function hermit(options = {}) {
   const theme = parseConfig(options);
+  let site = theme;
+  let trailingSlash = true;
   return {
     name: 'astro-hermit',
     hooks: {
       'astro:config:setup'({ config, injectRoute, updateConfig, addWatchFile }) {
         addWatchFile(new URL('_config.yaml', config.root));
         checkAssets(theme, config.publicDir);
-        const trailingSlash =
+        site = { ...theme, base: config.base, site_url: config.site ?? theme.site_url };
+        trailingSlash =
           config.trailingSlash === 'always' ||
           (config.trailingSlash === 'ignore' && config.build.format === 'directory');
         const hasTailwind = config.vite.plugins
@@ -86,6 +89,11 @@ export default function hermit(options = {}) {
         }
         if (theme.search) page('/search.json', 'search.json.ts');
         page('/third-party-notices.txt', 'third-party-notices.txt.ts');
+      },
+      async 'astro:build:done'({ dir }) {
+        if (!theme.check_links) return;
+        const { checkLinks } = await import('./lib/links.mjs');
+        checkLinks(dir, site, trailingSlash);
       },
     },
   };

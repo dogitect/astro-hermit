@@ -219,6 +219,7 @@ try {
     ].join('\n'),
   );
   settings.redirects = { '/previous/': '/guides/preview/' };
+  settings.check_links = true;
   settings.glossary = { DNS: 'Domain Name System' };
   settings.copyright = 'Field notes team';
   settings.licence = { label: 'Reuse terms', url: 'https://example.org/terms/' };
@@ -317,6 +318,25 @@ try {
     await readFile(join(site, 'dist/reference/lists/index.html'), 'utf8'),
     /<time datetime=/,
   );
+  const originalHome = await readFile(home, 'utf8');
+  const originalConfig = await readFile(yaml, 'utf8');
+  const nav = [{ label: 'Docs', items: ['index.md', 'guides/preview.md'] }];
+  await writeFile(yaml, stringify({ ...settings, nav, base: '/book/' }));
+  await writeFile(
+    home,
+    originalHome + '\n[Hidden](/reference/lists/)\n\n[Missing](/guides/preview/#gone)\n',
+  );
+  assert.throws(
+    () => bun(['run', 'build']),
+    (error) => {
+      const report = error.stdout + error.stderr;
+      assert.match(report, /\/book\/ → \/book\/reference\/lists\//);
+      assert.match(report, /\/book\/ → \/book\/guides\/preview\/#gone/);
+      return true;
+    },
+  );
+  await writeFile(home, originalHome);
+  await writeFile(yaml, originalConfig);
   await writeFile(join(site, 'docs/guides.md'), '---\ntitle: Overview\n---\n');
   await writeFile(join(site, 'docs/guides/index.md'), '---\ntitle: Duplicate\n---\n');
   assert.throws(

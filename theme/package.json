@@ -39,6 +39,7 @@
     "lib/*.ts",
     "lib/metadata.mjs",
     "lib/config.mjs",
+    "lib/links.mjs",
     "lib/palette.mjs",
     "lib/paths.mjs",
     "lib/icons.mjs",
