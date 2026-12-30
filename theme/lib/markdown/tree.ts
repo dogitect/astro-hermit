@@ -47,4 +47,10 @@ export function safeLink(url: string) {
   );
 }
 
-export type ReaderOptions = { publicDir?: URL; glossary?: Record<string, string> };
+export type ReaderOptions = {
+  publicDir?: URL;
+  docsDir?: URL;
+  articles?: string[];
+  redirects?: string[];
+  glossary?: Record<string, string>;
+};

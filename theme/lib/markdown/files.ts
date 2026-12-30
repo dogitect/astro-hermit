@@ -2,7 +2,8 @@ import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { parse } from 'csv-parse/sync';
-import { el } from './tree.ts';
+import { entryId, routeFor } from '../paths.mjs';
+import { el, type ReaderOptions } from './tree.ts';
 
 function inside(root: string, target: string) {
   const path = relative(root, target);
@@ -83,4 +84,38 @@ export function localImage(url: string, source: string | undefined) {
   } catch {
     return false;
   }
+}
+
+// Only ambiguous, already-prefixed paths need a lookup. Prefer a published site destination.
+export function sitePath(path: string, { publicDir, docsDir, articles, redirects }: ReaderOptions) {
+  let name: string;
+  try {
+    name = decodeURIComponent(path.slice(1));
+  } catch {
+    return false;
+  }
+  if (
+    isAbsolute(name) ||
+    /[\\\x00-\x1f]/.test(name) ||
+    name.split('/').some((part) => part === '..' || part === '.')
+  )
+    return false;
+  if (
+    publicDir &&
+    !name.endsWith('/') &&
+    statSync(resolve(fileURLToPath(publicDir), name), { throwIfNoEntry: false })?.isFile()
+  )
+    return true;
+  const slug = name.replace(/\/$/, '');
+  if (!entryId.test(slug)) return false;
+  if (redirects?.includes('/' + slug + '/')) return true;
+  if (articles) return articles.some((file) => routeFor(file.slice(0, -3)) === slug);
+  return (
+    !!docsDir &&
+    [slug, slug + '/index'].some(
+      (id) =>
+        routeFor(id) === slug &&
+        statSync(new URL(id + '.md', docsDir), { throwIfNoEntry: false })?.isFile(),
+    )
+  );
 }

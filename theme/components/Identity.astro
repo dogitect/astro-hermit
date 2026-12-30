@@ -1,6 +1,5 @@
 ---
 import { config } from '../lib/library';
-import { withBase } from '../lib/paths.mjs';
 interface Props {
   home: string;
 }
@@ -15,7 +14,7 @@ const {
   {logo === 'layers' ? (
     <span class="icon icon-layers" aria-hidden="true"></span>
   ) : (
-    logo && <img src={withBase(config.base, logo)} width="24" height="24" alt="" />
+    logo && <img src={config.base + logo.slice(1)} width="24" height="24" alt="" />
   )}
   <span class="truncate">{title}</span>
 </a>

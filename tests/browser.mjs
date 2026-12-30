@@ -810,6 +810,22 @@ async function customSite(page, address) {
     'Powered by Astro Hermit',
     'Custom terms',
   ]);
+  await page.goto(address);
+  assert.equal(await page.locator('.prose img').getAttribute('src'), imagePath);
+  await page.locator('.prose a').filter({ hasText: 'Examples' }).click();
+  await page.waitForURL(address + 'images/intro/?test=1#inline-note');
+  await page.locator('.annotation-marker').click();
+  await page.locator('.annotation:popover-open').waitFor();
+  await page.locator('.annotation-close').click();
+  await page.getByRole('tab', { name: 'Two' }).click();
+  await page.locator('#hidden-heading').waitFor();
+  await page.getByRole('tab', { name: 'One' }).click();
+  assert.ok(await page.locator('#hidden-heading').isHidden());
+  await page.locator('.search-trigger').click();
+  await page.getByRole('combobox').fill('Nested destination');
+  await page.getByRole('option').filter({ hasText: 'Hidden heading' }).click();
+  await page.waitForURL(address + 'images/intro/#hidden-heading');
+  await page.locator('#hidden-heading').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.search-trigger').click();
   await page.getByRole('option').first().waitFor();
@@ -940,7 +956,7 @@ try {
   );
   await verifySite(
     {
-      base: '/book/',
+      base: '/images/',
       site_author: 'Site authors',
       site_url: 'https://docs.example.org',
       theme: {
@@ -956,7 +972,14 @@ try {
     customSite,
     {
       'index.md':
-        "---\ntitle: Hello\nupdated: '2025-01-01'\ncopyright: null\nlicence: null\n---\n## Welcome\n\n[See the site](/) and read `index.md`.",
+        "---\ntitle: Hello\nupdated: '2025-01-01'\ncopyright: null\nlicence: null\n---\n## Welcome\n\n[See the site](/) and read `index.md`.\n\n[Examples](/images/intro/?test=1#inline-note)\n\n![Stages](/images/publishing.svg)",
+      'images/intro.md': [
+        '---\ntitle: Examples\n---',
+        '## Inline note',
+        ':note[Read this first]',
+        '## Tabs set two',
+        ':::tabs{#set}\n::tab[One]\nFirst\n\n::tab[Two]\n### Hidden heading\n\nNested destination\n:::',
+      ].join('\n\n'),
       'preview.md':
         '---\ntitle: Preview\nlicence: {label: Custom terms}\n---\n## Astro\n\nBuild and preview.',
     },

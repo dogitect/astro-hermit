@@ -120,3 +120,21 @@ test('fence title is displayed as text, never inserted as HTML', async () => {
   assert.doesNotMatch(toolbar, /<img/);
   assert.match(toolbar, /(?:&#x3C;|&lt;|&#60;)img src=x/);
 });
+
+test('site paths take precedence over a matching project prefix', async () => {
+  const { processor, ...options } = markdown('/reference/', undefined, {
+    docsDir: new URL('../docs/', import.meta.url),
+    publicDir: new URL('../public/', import.meta.url),
+  });
+  const project = await processor.createRenderer(options);
+  const { code } = await project.render(
+    [
+      '[Notes](/reference/annotations/?mode=all#add-an-inline-note)',
+      ':button[Notes]{href="/reference/annotations/"}',
+      '[Already prefixed](/reference/setup/installation/)',
+    ].join('\n\n'),
+  );
+  assert.ok(code.includes('href="/reference/reference/annotations/?mode=all#add-an-inline-note"'));
+  assert.ok(code.includes('href="/reference/reference/annotations/"'));
+  assert.ok(code.includes('href="/reference/setup/installation/"'));
+});

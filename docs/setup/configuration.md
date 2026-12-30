@@ -66,7 +66,7 @@ site_url: https://example.github.io
 base: /handbook/
 ```
 
-An article at `/guides/review/` now opens at `https://example.github.io/handbook/guides/review/`. Keep the project prefix out of your Markdown. See [Deployment](/setup/deployment/) for a custom domain.
+An article at `/guides/review/` now opens at `https://example.github.io/handbook/guides/review/`. Keep the project prefix out of your Markdown. If a directory shares the project name, use its full site path. For example, link to `docs/handbook/intro.md` as `/handbook/intro/`. With this base, the published URL ends in `/handbook/handbook/intro/`. The same rule applies to files in `public/`. See [Deployment](/setup/deployment/) for a custom domain.
 
 ## Article credits
 

@@ -3,7 +3,7 @@ import { visit } from 'unist-util-visit';
 import { withBase } from '../paths.mjs';
 import { icons } from '../icons.mjs';
 import { codeBlock, inlineCode, type Marker } from './code.ts';
-import { csvTable } from './files.ts';
+import { csvTable, sitePath } from './files.ts';
 import { notice, quoteNotice } from './notices.ts';
 import { el, elements, has, icon, plain, safeLink, type ReaderOptions } from './tree.ts';
 
@@ -114,6 +114,7 @@ function figure(node: Element) {
 // One instance per document. Keep state local even when Astro renders entries in parallel.
 export function readerMarkup(options: ReaderOptions & { base: string }) {
   const { base, publicDir } = options;
+  const resolveLink = (href: string) => withBase(base, href, (path) => sitePath(path, options));
   return async (root: Root) => {
     let block = 0;
     const ids = new Set<string>();
@@ -224,7 +225,7 @@ export function readerMarkup(options: ReaderOptions & { base: string }) {
             valid ? 'a' : 'span',
             {
               className: ['article-button', ...(p.dataOptPrimary !== undefined ? ['primary'] : [])],
-              ...(valid ? { href: withBase(base, href) } : { role: 'link', ariaDisabled: 'true' }),
+              ...(valid ? { href: resolveLink(href) } : { role: 'link', ariaDisabled: 'true' }),
             },
             [...(symbol ? [icon(String(symbol))] : []), value || 'Unavailable'],
           );
@@ -304,9 +305,9 @@ export function readerMarkup(options: ReaderOptions & { base: string }) {
       if (p.dataComponent) return component(node);
       if (node.tagName === 'a') {
         if (typeof p.href !== 'string' || !safeLink(p.href)) return el('span', {}, node.children);
-        p.href = withBase(base, p.href);
+        p.href = resolveLink(p.href);
       }
-      if (node.tagName === 'img' && typeof p.src === 'string') p.src = withBase(base, p.src);
+      if (node.tagName === 'img' && typeof p.src === 'string') p.src = resolveLink(p.src);
       if (node.tagName === 'abbr' && p.title) {
         p.tabIndex = 0;
         p.className = ['hint'];

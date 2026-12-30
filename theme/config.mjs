@@ -38,6 +38,9 @@ export default function hermit(options = {}) {
             : [react()],
           markdown: markdown(config.base, config.markdown.processor, {
             publicDir: config.publicDir,
+            docsDir: new URL('docs/', config.root),
+            articles: theme.nav?.flatMap(({ items }) => items),
+            redirects: Object.keys(theme.redirects ?? {}),
             glossary: theme.glossary,
           }),
           vite: {

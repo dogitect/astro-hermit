@@ -7,7 +7,6 @@ import Outline from './Outline.astro';
 import Repository from './Repository.astro';
 import { config, type Group, type DocumentPage } from '../lib/library';
 import { accentStyles, palette, previewAccents } from '../lib/palette.mjs';
-import { withBase } from '../lib/paths.mjs';
 import layers from '../icons/layers.svg?raw';
 import '../styles/base.css';
 import '../styles/reader.css';
@@ -31,7 +30,7 @@ const { light } = palette(accent);
 const icon =
   favicon === 'layers'
     ? 'data:image/svg+xml,' + encodeURIComponent(layers.replaceAll('currentColor', light[0]))
-    : favicon && withBase(base, favicon);
+    : favicon && base + favicon.slice(1);
 const showPreview = groups.some((group) => group.pages.some((page) => page.hasAccentPreview));
 const styles =
   accentStyles(':root', accent) +
