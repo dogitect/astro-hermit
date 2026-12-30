@@ -149,7 +149,7 @@ const styles =
       import { bindCopy } from '../scripts/code';
       document.querySelectorAll<HTMLButtonElement>('.prose .code-copy[hidden]').forEach(bindCopy);
       const prose = document.querySelector('.prose');
-      if (prose?.querySelector('.content-tabs')) void import('../scripts/tabs');
+      if (prose?.querySelector('.content-tabs, details.notice')) void import('../scripts/tabs');
       if (prose?.querySelector('.code-select')) void import('../scripts/lines');
       if (prose?.querySelector('table[data-sort], img.zoomable')) void import('../scripts/media');
       if (

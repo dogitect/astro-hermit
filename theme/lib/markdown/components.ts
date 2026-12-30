@@ -346,9 +346,15 @@ export function componentIds(): ReturnType<RehypePlugin> {
   return (root, file) => {
     const reserved = new Set<string>();
     const unnamed: Element[] = [];
+    const noticeBodies: Element[] = [];
     const controls = new Map<string, Element>();
     const links: Element[] = [];
     visit(root, 'element', (node, _, parent) => {
+      // A fragment inside details lets the browser open the notice even without scripts.
+      if (node.tagName === 'details' && has(node, 'notice')) {
+        const body = elements(node).find((child) => child.tagName === 'div');
+        if (body) noticeBodies.push(body);
+      }
       const { id, popoverTarget } = node.properties;
       const tab = parent?.type === 'element' && has(parent, 'tab-strip');
       if (tab || popoverTarget) links.push(node);
@@ -378,6 +384,13 @@ export function componentIds(): ReturnType<RehypePlugin> {
       while (reserved.has(id + '-' + suffix) || controls.has(id + '-' + suffix)) suffix++;
       node.properties.id = id + '-' + suffix;
       reserved.add(node.properties.id);
+    }
+    let noticeNumber = 0;
+    for (const body of noticeBodies) {
+      let id: string;
+      do id = 'notice-' + ++noticeNumber;
+      while (reserved.has(id) || controls.has(id));
+      body.properties.id = id;
     }
     for (const { properties: p } of links) {
       if (typeof p.popoverTarget === 'string') {

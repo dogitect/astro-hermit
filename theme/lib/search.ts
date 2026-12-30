@@ -1,6 +1,7 @@
 export interface SearchEntry {
   title: string;
   section?: string;
+  parent?: string;
   group: string;
   text: string;
   url: string;
@@ -13,6 +14,7 @@ function isEntry(item: unknown): item is SearchEntry {
     'title' in item &&
     typeof item.title === 'string' &&
     (!('section' in item) || typeof item.section === 'string') &&
+    (!('parent' in item) || typeof item.parent === 'string') &&
     'group' in item &&
     typeof item.group === 'string' &&
     'text' in item &&
@@ -43,7 +45,7 @@ export function prepareIndex(rows: SearchEntry[]) {
       entry,
       label: normalise(heading),
       text: normalise(entry.text),
-      context: normalise(entry.section ? entry.title : entry.group),
+      context: normalise(entry.section ? [entry.title, entry.parent].join(' ') : entry.group),
       words: heading.split(/\s+/u).map((word) => ({ word, key: normalise(word) })),
     };
   });

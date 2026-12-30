@@ -110,3 +110,39 @@ test('a prepared index reuses normalised fields and keeps the complete result or
   assert.equal(search(prepared, 'unknown').length, 0);
   assert.equal(reads, before);
 });
+
+test('search sends unheaded matches to the innermost tab or notice and restores the parent section', () => {
+  const html = `<h2 id="install">Installation</h2>
+    <div class="content-tabs"><div class="tab-strip"><a>Mac</a><a>Linux</a></div>
+      <div class="tab-panel" id="tabs-os-mac"><p class="tab-caption">Mac</p>Applications</div>
+      <div class="tab-panel" id="tabs-os-linux"><p class="tab-caption">Linux</p>
+        <p>Penguinsetup</p>
+        <details class="notice"><summary>Recovery</summary><div id="notice-1">
+          <p>Sunrise</p><h3 id="nested">Nested</h3><p>Override</p>
+        </div></details>
+        <p>Restart</p>
+      </div>
+    </div><p>Finish</p>`;
+  const entry = { data: { title: guide.title }, rendered: { html } };
+  const index = prepareIndex(
+    searchIndex([{ label: guide.group, pages: [{ entry, url: guide.url }] }]),
+  );
+  for (const [query, target] of [
+    ['Penguinsetup', 'tabs-os-linux'],
+    ['Linux', 'tabs-os-linux'],
+    ['Sunrise', 'notice-1'],
+    ['Installation Linux Sunrise', 'notice-1'],
+    ['Override', 'nested'],
+    ['Restart', 'tabs-os-linux'],
+    ['Finish', 'install'],
+  ]) {
+    assert.deepEqual(
+      search(index, query).map((row) => row.url),
+      [guide.url + '#' + target],
+    );
+  }
+  assert.deepEqual(
+    search(index, '').map((row) => row.url),
+    [guide.url],
+  );
+});

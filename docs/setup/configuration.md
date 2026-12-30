@@ -176,7 +176,7 @@ List `index.md` exactly once. Use each path once and check its case. A missing f
 
 ## search
 
-A boolean, default `true`. Search uses a local index of the published articles. Open it with `/` or the search button. The browser loads `search.json` on demand and keeps queries local. Set this to `false` to omit the control and the index.
+A boolean, default `true`. Search uses a local index of the published articles. Open it with `/` or the search button. The browser loads `search.json` on demand and keeps queries local. Following a match inside a tab or a collapsed notice reveals the matching panel or notice, even if the passage has no heading of its own. Set this to `false` to omit the control and the index.
 
 ```yaml title="_config.yaml"
 search: false

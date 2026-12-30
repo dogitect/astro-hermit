@@ -93,7 +93,10 @@ document.addEventListener('hermit:reveal', (e) => {
 function followHash() {
   const id = fragmentId(location.hash).replace(/^(code-\d+-L\d+)-L\d+$/, '$1');
   const target = document.getElementById(id);
-  if (!target?.closest('.tab-panel')) return;
+  if (!target || !(target.closest('.tab-panel') || target.matches('details.notice > div'))) return;
+  for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true;
+  }
   for (const show of reveal) show?.(target);
   const top = target.matches('.tab-panel') ? target.parentElement : target;
   top?.scrollIntoView({ block: 'start' });

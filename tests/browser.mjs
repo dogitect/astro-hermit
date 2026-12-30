@@ -853,6 +853,44 @@ async function missing(page, address) {
   await page.waitForURL(address);
 }
 
+async function hiddenMatches(page, address) {
+  const article = address + 'hidden/';
+  for (const [term, target] of [
+    ['Penguinsetup', 'tabs-os-linux'],
+    ['Sunriserecovery', 'notice-2'],
+    ['Standalonecheck', 'notice-3'],
+  ]) {
+    await page.goto(address);
+    await page.locator('.search-trigger').click();
+    const input = page.getByRole('combobox');
+    await input.fill(term);
+    const option = page.getByRole('option');
+    const url = article + '#' + target;
+    assert.equal(new URL(await option.getAttribute('href'), address).href, url);
+    await input.press('Enter');
+    await page.waitForURL(url);
+    const text = page.locator('article p').filter({ hasText: term });
+    await text.waitFor();
+    await page.reload();
+    await text.waitFor();
+    if (term === 'Sunriserecovery') {
+      await page.getByRole('tab', { name: 'Mac' }).click();
+      await text.waitFor({ state: 'hidden' });
+      await page.goBack();
+      await text.waitFor();
+      await page.goForward();
+      await text.waitFor({ state: 'hidden' });
+    }
+  }
+  await page.goto(address + 'notice/#notice-1');
+  const plain = page.getByText('Plain notice body');
+  await plain.waitFor();
+  await page.reload();
+  await plain.waitFor();
+  await page.goto(article + '#notice-1');
+  await page.locator('h2#notice-1:focus').waitFor();
+}
+
 async function bookmarks(page, address) {
   const article = address + 'images/intro/';
   await page.goto(address);
@@ -987,6 +1025,7 @@ async function customSite(page, address) {
   assert.ok(await page.locator('.search-dialog').isHidden());
   await page.setViewportSize({ width: 1440, height: 960 });
   await bookmarks(page, address);
+  await hiddenMatches(page, address);
 }
 
 try {
@@ -1130,6 +1169,14 @@ try {
     {
       'index.md':
         "---\ntitle: Hello\nupdated: '2025-01-01'\ncopyright: null\nlicence: null\n---\n## Welcome\n\n[See the site](/) and read `index.md`.\n\n[Examples](/images/intro/?test=1#inline-note)\n\n![Stages](/images/publishing.svg)",
+      'notice.md': '---\ntitle: Plain notice\n---\n\n> [!NOTE]- A note\n> Plain notice body',
+      'hidden.md': [
+        '---\ntitle: Platform guide\n---',
+        '## Notice 1',
+        '::::tabs{#os}\n::tab[Mac]\nApplications\n\n::tab[Linux]\nPenguinsetup',
+        ':::notice[Recovery]{type=tip collapse=closed}\nSunriserecovery\n:::\n::::',
+        '> [!NOTE]- Other steps\n> Standalonecheck',
+      ].join('\n\n'),
       'images/intro.md': [
         '---\ntitle: Examples\n---',
         '## Inline note',
