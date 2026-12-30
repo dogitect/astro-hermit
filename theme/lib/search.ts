@@ -36,16 +36,35 @@ function normalise(text: string) {
   return text.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu, ' ');
 }
 
-export function search(index: SearchEntry[], query: string) {
+export function prepareIndex(rows: SearchEntry[]) {
+  return rows.map((entry) => {
+    const heading = entry.section || entry.title;
+    return {
+      entry,
+      label: normalise(heading),
+      text: normalise(entry.text),
+      context: normalise(entry.section ? entry.title : entry.group),
+      words: heading.split(/\s+/u).map((word) => ({ word, key: normalise(word) })),
+    };
+  });
+}
+
+export type SearchIndex = ReturnType<typeof prepareIndex>;
+
+export function search(index: SearchIndex, query: string) {
   const phrase = normalise(query);
-  if (!phrase) return index.filter((entry) => !entry.section).slice(0, 3);
+  if (!phrase) {
+    const suggestions: SearchEntry[] = [];
+    for (const { entry } of index) {
+      if (!entry.section) suggestions.push(entry);
+      if (suggestions.length === 3) break;
+    }
+    return suggestions;
+  }
 
   const terms = phrase.split(' ');
   const matches = [];
-  for (const entry of index) {
-    const label = normalise(entry.section || entry.title);
-    const text = normalise(entry.text);
-    const context = normalise(entry.section ? entry.title : entry.group);
+  for (const { entry, label, text, context } of index) {
     // A page title match alone should not repeat every heading on that page.
     if (entry.section && !terms.some((term) => label.includes(term) || text.includes(term)))
       continue;
@@ -75,13 +94,15 @@ function closeWord(word: string, candidate: string) {
   );
 }
 
-export function suggestSpelling(index: SearchEntry[], query: string) {
+export function suggestSpelling(index: SearchIndex, query: string) {
   const terms = normalise(query).split(' ');
-  for (const entry of index) {
-    const words = (entry.section || entry.title).split(/\s+/u);
+  for (const { words } of index) {
     for (let start = 0; start + terms.length <= words.length; start++) {
-      if (terms.every((term, i) => closeWord(term, normalise(words[start + i])))) {
-        return words.slice(start, start + terms.length).join(' ');
+      if (terms.every((term, i) => closeWord(term, words[start + i].key))) {
+        return words
+          .slice(start, start + terms.length)
+          .map(({ word }) => word)
+          .join(' ');
       }
     }
   }

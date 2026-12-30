@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { searchIndex } from '../theme/lib/indexer.ts';
-import { loadIndex, search, suggestSpelling } from '../theme/lib/search.ts';
+import { loadIndex, prepareIndex, search, suggestSpelling } from '../theme/lib/search.ts';
 
 const guide = {
   title: 'Deploy to GitHub Pages',
@@ -24,7 +24,8 @@ const overview = {
   text: 'Install the theme. Deploy to GitHub Pages when you are ready.',
 };
 
-const index = [overview, guide, section];
+const rows = [overview, guide, section];
+const index = prepareIndex(rows);
 
 test('suggestions retain page order and skip section duplicates', () => {
   assert.deepEqual(search(index, '   '), [overview, guide]);
@@ -43,7 +44,7 @@ test('mixed heading and body terms resolve directly to the base-aware anchor', (
 
 test('queries match normalised literal text and never evaluate query syntax', () => {
   const entry = { ...guide, title: 'Install the theme', text: 'Run bun install' };
-  assert.deepEqual(search([entry], 'INSTALL\u00a0BUN'), [entry]);
+  assert.deepEqual(search(prepareIndex([entry]), 'INSTALL\u00a0BUN'), [entry]);
   assert.deepEqual(search(index, '[.*'), []);
 });
 
@@ -58,7 +59,7 @@ test('search rejects malformed data and URLs that could leave the site', async (
     const json = encodeURIComponent(JSON.stringify(value));
     return loadIndex('data:application/json,' + json, new AbortController().signal);
   }
-  assert.deepEqual(await read(index), index);
+  assert.deepEqual(await read(rows), rows);
   for (const url of ['javascript:alert(1)', '//example.org', '/\\example.org', '/\n/example.org']) {
     await assert.rejects(read([{ ...guide, url }]), /Invalid search index/);
   }
@@ -79,7 +80,8 @@ test('search keeps full sections, nested destinations and note text at each mark
       <button class="annotation-marker" popovertarget="shared"></button></div>`;
   const entry = { data: { title: guide.title }, rendered: { html } };
   const rows = searchIndex([{ label: guide.group, pages: [{ entry, url: guide.url }] }]);
-  const links = (term) => search(rows, term).map((match) => match.url);
+  const prepared = prepareIndex(rows);
+  const links = (term) => search(prepared, term).map((match) => match.url);
   assert.deepEqual(links('Keep the same URL'), [guide.url + '#intro']);
   assert.deepEqual(links('finalword'), [guide.url + '#intro']);
   assert.deepEqual(links('Inside'), [guide.url + '#nested']);
@@ -87,4 +89,24 @@ test('search keeps full sections, nested destinations and note text at each mark
   assert.deepEqual(links('sample.ts'), [guide.url + '#next']);
   assert.deepEqual(links('Copy'), []);
   assert.deepEqual(links('Shared text'), [guide.url + '#intro', guide.url + '#next']);
+});
+
+test('a prepared index reuses normalised fields and keeps the complete result order', () => {
+  let reads = 0;
+  const entries = Array.from({ length: 2500 }, (_, i) => ({
+    ...guide,
+    url: '/guide/' + i + '/',
+    get text() {
+      reads++;
+      return 'Ｆｉｅｌｄ notes';
+    },
+  }));
+  const prepared = prepareIndex(entries);
+  const before = reads;
+  const matches = search(prepared, 'field');
+  assert.equal(matches.length, entries.length);
+  assert.equal(matches.at(-1), entries.at(-1));
+  assert.equal(search(prepared, 'field notes')[0], entries[0]);
+  assert.equal(search(prepared, 'unknown').length, 0);
+  assert.equal(reads, before);
 });

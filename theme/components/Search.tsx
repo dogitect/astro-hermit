@@ -3,12 +3,15 @@ import {
   useEffect,
   useId,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
 } from 'react';
-import { loadIndex, search, suggestSpelling, type SearchEntry } from '../lib/search';
+import { loadIndex, prepareIndex, search, suggestSpelling, type SearchIndex } from '../lib/search';
 import '../styles/search.css';
+
+const batch = 50;
 
 interface Props {
   indexUrl: string;
@@ -20,9 +23,12 @@ export default function Search({ indexUrl }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const active = useRef<HTMLAnchorElement>(null);
   const [ready, setReady] = useState(false);
-  const [index, setIndex] = useState<SearchEntry[] | 'idle' | 'loading' | 'error'>('idle');
+  const [index, setIndex] = useState<SearchIndex | 'idle' | 'loading' | 'error'>('idle');
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
+  const [range, setRange] = useState({ start: 0, end: batch });
+  const body = useRef<HTMLDivElement>(null);
+  const distanceFromBottom = useRef(0);
   const label = 'Search documentation';
 
   const open = useCallback(() => {
@@ -30,6 +36,8 @@ export default function Search({ indexUrl }: Props) {
     setIndex((previous) => (Array.isArray(previous) ? previous : 'loading'));
     setQuery('');
     setCursor(0);
+    setRange({ start: 0, end: batch });
+    distanceFromBottom.current = 0;
     dialog.current.showModal();
     input.current?.focus();
   }, []);
@@ -66,7 +74,7 @@ export default function Search({ indexUrl }: Props) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
     loadIndex(indexUrl, signal).then(
       (rows) => {
-        if (!controller.signal.aborted) setIndex(rows);
+        if (!controller.signal.aborted) setIndex(prepareIndex(rows));
       },
       () => {
         if (!controller.signal.aborted) setIndex('error');
@@ -81,6 +89,26 @@ export default function Search({ indexUrl }: Props) {
   const correction =
     !count && !suggestions && Array.isArray(index) ? suggestSpelling(index, query) : undefined;
 
+  useLayoutEffect(() => {
+    const node = body.current;
+    if (node && distanceFromBottom.current) {
+      node.scrollTop = node.scrollHeight - distanceFromBottom.current;
+      distanceFromBottom.current = 0;
+    }
+  }, [range.start]);
+
+  function extend() {
+    const node = body.current;
+    if (!node || !dialog.current?.open) return;
+    if (range.start > 0 && node.scrollTop < node.clientHeight) {
+      // Keep the same results in view when prepending a batch of variable-height links.
+      distanceFromBottom.current = node.scrollHeight - node.scrollTop;
+      setRange({ ...range, start: Math.max(0, range.start - batch) });
+    } else if (range.end < count && node.scrollTop + 2 * node.clientHeight >= node.scrollHeight) {
+      setRange({ ...range, end: range.end + batch });
+    }
+  }
+
   useEffect(() => {
     active.current?.scrollIntoView({ block: 'nearest' });
   }, [cursor, results]);
@@ -88,6 +116,8 @@ export default function Search({ indexUrl }: Props) {
   function change(value: string) {
     setQuery(value);
     setCursor(0);
+    setRange({ start: 0, end: batch });
+    distanceFromBottom.current = 0;
     input.current?.focus();
   }
 
@@ -100,7 +130,13 @@ export default function Search({ indexUrl }: Props) {
     } else if (count && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      setCursor((current) => (current + step + count) % count);
+      const next = (cursor + step + count) % count;
+      // A wrap to the end should not have to render every intervening result.
+      if (next < range.start || next >= range.end) {
+        const start = Math.max(0, next - batch);
+        setRange({ start, end: next + batch });
+      }
+      setCursor(next);
     }
   }
 
@@ -169,7 +205,7 @@ export default function Search({ indexUrl }: Props) {
             <span>Cancel</span>
           </button>
         </div>
-        <div className="search-body" data-empty={count === 0}>
+        <div className="search-body" ref={body} onScroll={extend} data-empty={count === 0}>
           <p role="status">{status()}</p>
           {index === 'error' && (
             <button
@@ -191,7 +227,8 @@ export default function Search({ indexUrl }: Props) {
             </>
           )}
           <div role="listbox" id={listId} aria-label={label} hidden={!count}>
-            {results.map((entry, i) => {
+            {results.slice(range.start, range.end).map((entry, offset) => {
+              const i = range.start + offset;
               const selected = i === cursor;
               // Offer one broad topic first, followed by direct article shortcuts.
               const topic = suggestions && count > 1 && i === 0 ? entry.group : '';
@@ -203,6 +240,8 @@ export default function Search({ indexUrl }: Props) {
                   key={entry.url}
                   id={`${listId}-${i}`}
                   role="option"
+                  aria-posinset={i + 1}
+                  aria-setsize={count}
                   tabIndex={-1}
                   ref={selected ? active : null}
                   aria-selected={selected}

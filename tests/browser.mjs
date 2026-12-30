@@ -630,6 +630,58 @@ async function delayedSearch(page) {
   await page.keyboard.press('Escape');
 }
 
+async function largeSearch(page, address) {
+  const rows = Array.from({ length: 2500 }, (_, i) => ({
+    title: 'Handbook ' + i,
+    group: 'Examples',
+    text: i === 75 ? 'distinctive' : '',
+    url: new URL('setup/configuration/', address).pathname + '?example=' + i,
+  }));
+  await page.route('**/search.json', (route) => route.fulfill({ json: rows }), { times: 1 });
+  await page.goto(address);
+  await page.locator('.search-trigger').click();
+  const input = page.getByRole('combobox');
+  const options = page.getByRole('option');
+  const active = page.locator('[role=option][aria-selected=true]');
+  async function selected(number) {
+    await page
+      .locator('[role=option][aria-selected=true][aria-posinset="' + number + '"]')
+      .waitFor();
+    assert.equal(
+      await active.getAttribute('id'),
+      await input.getAttribute('aria-activedescendant'),
+    );
+    assert.equal(await active.getAttribute('aria-setsize'), String(rows.length));
+    assert.ok((await options.count()) < rows.length);
+  }
+  await input.fill('handbook');
+  await page.getByRole('status').filter({ hasText: '2500 results' }).waitFor();
+  await selected(1);
+  await input.press('ArrowUp');
+  await selected(rows.length);
+  const body = page.locator('.search-body');
+  await body.evaluate((node) => (node.scrollTop = 0));
+  await page.locator('[role=option][aria-posinset="2425"]').waitFor();
+  await selected(rows.length);
+  await input.press('ArrowDown');
+  await selected(1);
+  await body.evaluate((node) => (node.scrollTop = node.scrollHeight));
+  await options.nth(75).hover();
+  await selected(76);
+  await input.fill('distinctive');
+  await page.getByRole('status').filter({ hasText: '1 result' }).waitFor();
+  assert.equal(await options.count(), 1);
+  await page.keyboard.press('Escape');
+  await page.locator('.search-trigger').click();
+  assert.equal(await input.inputValue(), '');
+  assert.equal(await options.count(), 3);
+  await input.fill('handbook');
+  await input.press('ArrowUp');
+  await selected(rows.length);
+  await input.press('Enter');
+  await page.waitForURL(address + 'setup/configuration/?example=2499');
+}
+
 async function search(page, address) {
   const trigger = page.locator('.search-trigger');
   const input = page.getByRole('combobox');
@@ -966,6 +1018,7 @@ try {
     assert.ok(await page.locator('.bar .repository').isVisible());
     await appearance(page, '067057', '74DCB9');
     await search(page, address);
+    await largeSearch(page, address);
   });
   await verifySite(
     { base: '/', search: false },
