@@ -459,3 +459,46 @@ test('untrusted Markdown cannot inject HTML, remote images, event attributes or 
   assert.match(code, /Keep this text/);
   assert.equal(plain(tags('pre')[0]), '<script>literal()</script>');
 });
+
+test('headings keep their slugs when notes, tab panels and labels share them', async () => {
+  const { metadata, nodes, find } = await render(
+    [
+      '## Inline *note*',
+      ':note[First] :note[Second]',
+      '## Inline note',
+      '## Annotation 1',
+      ':ref[1]',
+      ':::annotation{#1}\nExample\n:::',
+      '## Tabs set',
+      '## Tabs set one',
+      '## Tabs set one label',
+      ':::tabs{#set}\n::tab[One]\nA\n:::',
+    ].join('\n\n'),
+  );
+  const ids = nodes.map((n) => n.properties.id).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(
+    metadata.headings.map((h) => h.slug),
+    [
+      'inline-note',
+      'inline-note-1',
+      'annotation-1',
+      'tabs-set',
+      'tabs-set-one',
+      'tabs-set-one-label',
+    ],
+  );
+  const notes = find('annotation').map((n) => n.properties.id);
+  for (const { properties: p } of find('annotation-marker')) {
+    assert.ok(notes.includes(p.popoverTarget));
+    assert.deepEqual(p.ariaControls, [p.popoverTarget]);
+  }
+  assert.deepEqual(
+    find('annotation-close').map((n) => n.properties.popoverTarget),
+    notes,
+  );
+  assert.equal(
+    find('tab-strip')[0].children[0].properties.href,
+    '#' + find('tab-panel')[0].properties.id,
+  );
+});

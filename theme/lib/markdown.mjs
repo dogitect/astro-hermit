@@ -1,11 +1,11 @@
-import { isUnifiedProcessor, unified } from '@astrojs/markdown-remark';
+import { isUnifiedProcessor, rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import remarkDirective from 'remark-directive';
 import remarkGemoji from 'remark-gemoji';
 import remarkMath from 'remark-math';
 import yamlGrammar from 'shiki/langs/yaml.mjs';
 import { remarkDefinitionList, defListHastHandlers } from 'remark-definition-list';
 import { authors } from './markdown/author.ts';
-import { readerMarkup } from './markdown/components.ts';
+import { componentIds, readerMarkup } from './markdown/components.ts';
 import { themes } from './markdown/code.ts';
 
 /**
@@ -37,7 +37,12 @@ export function markdown(base, processor, options = {}) {
           ...(handlers && typeof handlers === 'object' ? handlers : {}),
         },
       },
-      rehypePlugins: [...(existing?.rehypePlugins ?? []), [readerMarkup, { base, ...options }]],
+      rehypePlugins: [
+        ...(existing?.rehypePlugins ?? []),
+        [readerMarkup, { base, ...options }],
+        rehypeHeadingIds,
+        componentIds,
+      ],
     }),
     shikiConfig: {
       themes,

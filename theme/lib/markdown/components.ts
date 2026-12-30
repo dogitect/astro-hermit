@@ -338,3 +338,39 @@ export function readerMarkup(options: ReaderOptions & { base: string }) {
     root.children.push(...popovers);
   };
 }
+
+// Astro assigns slugs after decoration. Keep those bookmarks and move only conflicting controls.
+export function componentIds() {
+  return (root: Root) => {
+    const reserved = new Set<string>();
+    const controls = new Map<string, Element>();
+    const links: Element[] = [];
+    visit(root, 'element', (node, _, parent) => {
+      const { id, popoverTarget } = node.properties;
+      const tab = parent?.type === 'element' && has(parent, 'tab-strip');
+      if (tab || popoverTarget) links.push(node);
+      if (typeof id !== 'string') return;
+      if (tab || has(node, 'content-tabs') || has(node, 'tab-panel') || has(node, 'annotation'))
+        controls.set(id, node);
+      else reserved.add(id);
+    });
+    for (const [id, node] of controls) {
+      if (!reserved.has(id)) continue;
+      let suffix = 2;
+      while (reserved.has(id + '-' + suffix) || controls.has(id + '-' + suffix)) suffix++;
+      node.properties.id = id + '-' + suffix;
+      reserved.add(node.properties.id);
+    }
+    for (const { properties: p } of links) {
+      if (typeof p.popoverTarget === 'string') {
+        const id = controls.get(p.popoverTarget)?.properties.id;
+        if (typeof id !== 'string') continue;
+        p.popoverTarget = id;
+        if (p.ariaControls) p.ariaControls = [id];
+      } else if (typeof p.href === 'string') {
+        const panel = controls.get(p.href.slice(1));
+        if (panel) p.href = '#' + panel.properties.id;
+      }
+    }
+  };
+}
