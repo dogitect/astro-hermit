@@ -12,12 +12,12 @@
   ],
   "scripts": {
     "prepare": "tsc -p theme/tsconfig.lib.json",
-    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
-    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build --force",
+    "dev": "bun run prepare && ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "bun run prepare && ASTRO_TELEMETRY_DISABLED=1 astro build --force",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
-    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check && prettier --check .",
-    "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs"
+    "check": "bun run prepare && ASTRO_TELEMETRY_DISABLED=1 astro check && prettier --check .",
+    "test": "bun run prepare && node --test tests/*.test.mjs",
+    "test:browser": "bun run prepare && node tests/browser.mjs"
   },
   "dependencies": {
     "@dogitect/astro-hermit": "workspace:*",

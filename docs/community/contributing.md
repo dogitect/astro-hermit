@@ -57,7 +57,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-The root `bun.lock` covers the documentation site and the theme. The installation step prepares the package’s Markdown code and types in `theme/dist/`. After editing these sources, run `bun run prepare` before testing the result. Keep the generated package files separate from the site’s `dist/`.
+The root `bun.lock` covers the documentation site and the theme. The installation step prepares the package’s Markdown code and types in `theme/dist/`. The root development, check, test, browser test and build scripts compile these files before they start. If you edit a transform while Astro is running, restart with `bun run dev --force` to refresh the content cache. Run `bun run prepare` on its own when you only need the compiled package files. Keep the generated package files separate from the site’s `dist/`.
 
 The Bun overrides keep SVGO’s selector dependencies and the Markdown maths renderer on patched versions. When updating them, run `bun audit` in the project and in a fresh starter. Check the SVG and maths tests, including the resolved KaTeX installation. Remove the overrides when the upstream dependency ranges allow the patched versions.
 

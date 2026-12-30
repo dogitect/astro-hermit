@@ -14,7 +14,7 @@ Astro Hermit is a reading-first documentation theme and the Markdown site that d
 
 Use Node.js 22.23.4 or later and Bun 1.5.0 at the repository root. The offline release tests require Bash and `jq`.
 
-- Install with `bun install --frozen-lockfile`. Run `bun run dev` locally. After changing Node-side Markdown transforms, run `bun run prepare` before testing.
+- Install with `bun install --frozen-lockfile`. Run `bun run dev` locally. Root development, check, test and build scripts compile Markdown transforms first. Restart development after editing a transform.
 - Run `bun run check`, `bun run test` and `bun run build`. Inspect the built site with `bun run preview`.
 - For reader changes, run `bun run test:browser`. Check the entry page, nested links, assets and 404s at both root and project paths. Exercise responsive layouts, colour schemes, alternative accents, keyboard navigation and search.
 - For package or starter changes, follow [Check the starter](docs/community/contributing.md#check-the-starter). Inspect `npm pack ./theme --dry-run`, then run `node tests/starter-browser.mjs` and `node tests/upgrade.mjs`. The upgrade test needs the original `v0.1.0-alpha.1` tag. Keep review archives outside the source tree and site output.

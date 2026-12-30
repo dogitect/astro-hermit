@@ -138,3 +138,15 @@ test('site paths take precedence over a matching project prefix', async () => {
   assert.ok(code.includes('href="/reference/reference/annotations/"'));
   assert.ok(code.includes('href="/reference/setup/installation/"'));
 });
+
+test('the packaged Markdown entry point matches source rendering and headings', async () => {
+  const { markdown: compiled } = await import('../theme/dist/markdown.mjs');
+  const { processor, ...options } = compiled('/handbook/');
+  const built = await processor.createRenderer(options);
+  const article =
+    '## Inline note\n\n:note[Check the output]\n\n[Setup](/setup/)\n\n### Run `astro`';
+  const expected = await site.render(article);
+  const actual = await built.render(article);
+  assert.equal(actual.code, expected.code);
+  assert.deepEqual(actual.metadata.headings, expected.metadata.headings);
+});
