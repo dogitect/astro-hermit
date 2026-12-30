@@ -1035,6 +1035,23 @@ async function customSite(page, address) {
   await page.setViewportSize({ width: 1440, height: 960 });
   await bookmarks(page, address);
   await hiddenMatches(page, address);
+  await page.goto(address);
+  await page.setViewportSize({ width: 768, height: 960 });
+  const paragraph = page.locator('article .prose p').first();
+  const size = () => paragraph.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  const normal = await size();
+  const enlarged = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  assert.ok((await size()) >= 2 * normal);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  const trigger = page.locator('.search-trigger:enabled');
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('combobox').fill('Penguinsetup');
+  await page.getByRole('option').waitFor();
+  await page.keyboard.press('Escape');
+  assert.ok(await trigger.evaluate((node) => document.activeElement === node));
+  await enlarged.evaluate((node) => node.remove());
+  await page.setViewportSize({ width: 1440, height: 960 });
 }
 
 try {

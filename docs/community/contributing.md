@@ -103,6 +103,23 @@ bun run build
 
 For changes to the reader, also run `bun run test:browser` with Google Chrome installed. Check the affected path in both colour schemes. If you changed a link or asset, test a nested page under a project path as well as the root site.
 
+### Compatibility checks
+
+The starter requires Node.js 22.23.4 or later and uses Bun 1.5.0. Pull requests test these specific combinations. A passing build covers the rows exercised by that run.
+
+| System  | Node.js | Checks                                                   |
+| ------- | ------- | -------------------------------------------------------- |
+| Ubuntu  | 22.23.4 | Install the packed theme, check the starter and build it |
+| Ubuntu  | 24.24.0 | Full suite, Chrome, starter and upgrade with rollback    |
+| Windows | 24.24.0 | Install the packed theme, check the starter and build it |
+| macOS   | 26.15.1 | Install the packed theme, check the starter and build it |
+
+The Chrome suite includes keyboard navigation, text enlarged to 200% and narrow screens. For release acceptance, record the revision, device, browser and assistive technology versions alongside each result. Keep untested combinations open.
+
+1. In Firefox and Safari on desktop, follow a nested link, reload a section bookmark, search for text inside a collapsed notice and navigate back. Repeat on an iPhone or iPad with Safari, including a change of orientation.
+2. Navigate with the keyboard alone. Open and dismiss search, switch tabs and follow a footnote back to the citation. Check focus after each step. Enlarge text to 200% and check that reading and navigation still work without clipping.
+3. With VoiceOver on Safari and NVDA on Firefox, check the article heading, outline, search result count, selected tab and footnote descriptions. Confirm that the announced destination matches the visible one.
+
 ## Check the starter
 
 From the root, inspect the package and exercise the two installation paths. Use an installed Google Chrome for the headless browser checks. Keep all review archives outside `public/` and the site’s `dist/`.
