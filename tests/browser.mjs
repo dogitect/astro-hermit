@@ -854,6 +854,37 @@ async function missing(page, address) {
 }
 
 async function bookmarks(page, address) {
+  const article = address + 'images/intro/';
+  await page.goto(address);
+  await page.goto(article + '#%68idden-heading');
+  await page.locator('.content-tabs[data-ready]').waitFor();
+  const heading = page.locator('#hidden-heading');
+  assert.ok(await heading.isVisible());
+  await page.locator('#hidden-heading:focus').waitFor();
+  await page.getByRole('tab', { name: 'One' }).click();
+  await page.goBack();
+  await heading.waitFor();
+  await page.goForward();
+  await heading.waitFor({ state: 'hidden' });
+  for (const hash of ['#%ZZ', '#%2568idden-heading']) {
+    await page.evaluate(
+      (value) =>
+        new Promise((resolve) => {
+          window.addEventListener('hashchange', () => resolve(), { once: true });
+          location.hash = value;
+        }),
+      hash,
+    );
+    assert.ok(await heading.isHidden());
+  }
+
+  await page.goto(address);
+  await page.locator('.search-trigger').click();
+  await page.getByRole('combobox').fill('Breakfast specials');
+  await page.getByRole('option').filter({ hasText: 'Café menu' }).click();
+  await page.waitForURL(article + '#caf%C3%A9-menu');
+  await page.locator('.content-tabs[data-ready] #café-menu').waitFor();
+
   await page.goto(address + 'preview/');
   const ids = await page.locator('[id]').evaluateAll((nodes) => nodes.map((n) => n.id));
   assert.equal(ids.length, new Set(ids).size);
@@ -1092,7 +1123,7 @@ try {
         '## Inline note',
         ':note[Read this first]',
         '## Tabs set two',
-        ':::tabs{#set}\n::tab[One]\nFirst\n\n::tab[Two]\n### Hidden heading\n\nNested destination\n:::',
+        ':::tabs{#set}\n::tab[One]\nFirst\n\n::tab[Two]\n### Hidden heading\n\nNested destination\n\n### Café menu\n\nBreakfast specials\n:::',
       ].join('\n\n'),
       'preview.md': [
         '---\ntitle: Preview\nlicence: {label: Custom terms}\n---\n## Astro',

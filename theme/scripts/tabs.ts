@@ -1,3 +1,5 @@
+import { fragmentId } from './fragment';
+
 const sets = Array.from(document.querySelectorAll<HTMLElement>('.prose .content-tabs'));
 const storageKey = (name: string) =>
   'hermit-tab:' + document.documentElement.dataset.base + ':' + name;
@@ -89,7 +91,7 @@ document.addEventListener('hermit:reveal', (e) => {
   if (target instanceof HTMLElement) for (const show of reveal) show?.(target);
 });
 function followHash() {
-  const id = location.hash.slice(1).replace(/^(code-\d+-L\d+)-L\d+$/, '$1');
+  const id = fragmentId(location.hash).replace(/^(code-\d+-L\d+)-L\d+$/, '$1');
   const target = document.getElementById(id);
   if (!target?.closest('.tab-panel')) return;
   for (const show of reveal) show?.(target);

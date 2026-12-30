@@ -1,3 +1,5 @@
+import { fragmentId } from './fragment';
+
 function track(
   outline: HTMLElement,
   header: HTMLElement,
@@ -9,7 +11,7 @@ function track(
   const rail = outline.querySelector<HTMLElement>('.outline-rule') ?? outline;
   const links = Array.from(outline.querySelectorAll('a'));
   const entries = links.flatMap((link) => {
-    const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    const heading = document.getElementById(fragmentId(link.hash));
     if (!heading) return [];
     heading.tabIndex = -1;
     return [{ link, heading }];
@@ -97,7 +99,8 @@ function track(
     });
   }
   function fromHash() {
-    const entry = entries.find(({ link }) => link.hash === location.hash);
+    const id = fragmentId(location.hash);
+    const entry = entries.find(({ heading }) => heading.id === id);
     if (entry) jump(entry);
     else schedule();
   }
