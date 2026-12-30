@@ -14,6 +14,23 @@ function decode(value) {
   }
 }
 
+/** @typedef {{ ids: Set<string>, selectable: Set<string> }} Page */
+
+/** @param {Page} page @param {string} fragment */
+function hasFragment({ ids, selectable }, fragment) {
+  if (!fragment || fragment.toLowerCase() === 'top' || ids.has(fragment)) return true;
+  // The reader encodes a selection as two endpoints, not a single HTML ID.
+  const range = /^(code-\d+)-L(\d+)-L(\d+)$/.exec(fragment);
+  if (!range) return false;
+  const [, block, first, last] = range;
+  return (
+    selectable.has(block) &&
+    Number(first) <= Number(last) &&
+    ids.has(block + '-L' + first) &&
+    ids.has(block + '-L' + last)
+  );
+}
+
 /**
  * Index the static output once. Never use a link as a filesystem path or fetch it.
  * @param {URL} dir
@@ -24,7 +41,7 @@ export function checkLinks(dir, site, trailingSlash) {
   const root = fileURLToPath(dir);
   const origin = new URL(site.site_url ?? 'https://hermit.invalid').origin;
   const base = site.base.replace(/\/?$/, '/');
-  /** @type {Map<string, Set<string> | null>} */
+  /** @type {Map<string, Page | null>} */
   const targets = new Map();
   /** @type {Map<string, Set<string>>} */
   const sources = new Map();
@@ -38,9 +55,20 @@ export function checkLinks(dir, site, trailingSlash) {
     }
     const ids = new Set();
     const links = new Set();
+    const selectable = new Set();
     const tree = fromHtml(readFileSync(path, 'utf8'));
     visit(tree, 'element', (node) => {
       if (typeof node.properties.id === 'string') ids.add(node.properties.id);
+      const classes = node.properties.className;
+      if (Array.isArray(classes) && classes.includes('code-block')) {
+        let enabled = false;
+        visit(node, 'element', ({ properties }) => {
+          if (Array.isArray(properties.className) && properties.className.includes('code-select'))
+            enabled = true;
+          const line = typeof properties.id === 'string' && /^(code-\d+)-L\d+$/.exec(properties.id);
+          if (enabled && line) selectable.add(line[1]);
+        });
+      }
       if (node.tagName === 'article') {
         visit(node, 'element', ({ tagName, properties }) => {
           const href =
@@ -50,9 +78,10 @@ export function checkLinks(dir, site, trailingSlash) {
       }
     });
     const route = file.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
-    targets.set(file, ids);
-    targets.set(route, ids);
-    if (route.endsWith('/') && route !== base) targets.set(route.slice(0, -1), ids);
+    const target = { ids, selectable };
+    targets.set(file, target);
+    targets.set(route, target);
+    if (route.endsWith('/') && route !== base) targets.set(route.slice(0, -1), target);
     const source = trailingSlash || route === base ? route : route.replace(/\/$/, '');
     if (links.size) sources.set(source, links);
   }
@@ -66,18 +95,14 @@ export function checkLinks(dir, site, trailingSlash) {
       const path = url && decode(url.pathname);
       if (path && !path.startsWith(base) && path !== base.slice(0, -1)) continue;
       const local = path === base.slice(0, -1) ? base : path;
-      let ids = local && targets.get(local);
-      if (local && ids && site.redirects) {
+      let target = local && targets.get(local);
+      if (local && target && site.redirects) {
         const from = local.slice(base.length - 1).replace(/\/?$/, '/');
         const to = site.redirects[from];
-        if (to) ids = targets.get(base + to.slice(1));
+        if (to) target = targets.get(base + to.slice(1));
       }
       const fragment = decode(url?.hash.slice(1).split(':~:', 1)[0] ?? '');
-      if (
-        !url ||
-        ids === undefined ||
-        (ids && fragment && fragment.toLowerCase() !== 'top' && !ids.has(fragment))
-      )
+      if (!url || target === undefined || (target && !hasFragment(target, fragment)))
         errors.push(source + ' → ' + href);
     }
   }

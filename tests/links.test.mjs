@@ -13,7 +13,7 @@ test('link checking is optional and checks local HTML fragments, redirects and a
   mkdirSync(join(root, 'guide'));
   writeFileSync(
     join(root, 'guide/index.html'),
-    '<article id="setup"><a href="../#intro">Start</a></article>',
+    '<article id="setup"><div class="code-block"><button class="code-select"></button><span id="code-1-L9"></span><span id="code-1-L10"></span></div><a href="../#intro">Start</a></article>',
   );
   writeFileSync(join(root, 'sample.txt'), 'example');
   mkdirSync(join(root, 'old'));
@@ -61,10 +61,13 @@ test('link checking is optional and checks local HTML fragments, redirects and a
     '#intro',
     'guide/?view=1#%73etup',
     'old/#setup',
+    'guide/#code-1-L9-L10',
     'sample.txt',
     'https://other.example/unknown/',
     'mailto:docs@example.org',
     '//cdn.example.org/',
   ]);
   await check(true);
+  home(['guide/#code-1-L9-L11', 'guide/#code-1-L10-L9']);
+  await assert.rejects(check(true), /L9-L11[\s\S]*L10-L9/);
 });
