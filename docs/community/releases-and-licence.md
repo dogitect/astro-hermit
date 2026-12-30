@@ -31,7 +31,7 @@ If the second command prints nothing, use the commit identifier when [reporting 
 
 Search now finds text at the end of long sections and takes you to the right tab. The article outline stays accessible at tablet widths. If scripts fail to load, you can still follow the navigation and section links.
 
-Check [GitHub Releases](https://github.com/dogitect/astro-hermit/releases) for availability before you [upgrade in place](/setup/installation/#upgrade-an-existing-site). Sites using Alpha.3 can keep their Markdown, configuration and URLs. If your own CSS targets a layout ID such as `#hermit-main`, use `.reader-main` instead. When a heading shares that ID, the heading keeps its bookmark and the layout element gets a different ID.
+Sites using Alpha.3 can [upgrade in place](/setup/installation/#upgrade-an-existing-site) to [Beta.1](https://github.com/dogitect/astro-hermit/releases/tag/v0.1.0-beta.1) and keep their Markdown, configuration and URLs. If your own CSS targets a layout ID such as `#hermit-main`, use `.reader-main` instead. When a heading shares that ID, the heading keeps its bookmark and the layout element gets a different ID.
 
 ### 0.1.0-alpha.3 · published pre-release
 

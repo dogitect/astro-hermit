@@ -5,7 +5,7 @@ description: Move an Alpha.1 source site to the Hermit package without changing 
 
 Use this guide once if `astro.config.mjs` imports `./theme/config.mjs`. If it already imports the package, follow [Upgrade an existing site](/setup/installation/#upgrade-an-existing-site).
 
-This guide targets `0.1.0-beta.1`. Until Beta.1 appears in [GitHub Releases](https://github.com/dogitect/astro-hermit/releases), use the [Alpha.3 migration guide](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.3/docs/setup/migration-guide.md). Keep your working site and deployment in place while you test.
+The example below pins the theme to a specific release. If you choose another version from [GitHub Releases](https://github.com/dogitect/astro-hermit/releases), use the migration guide at that tag. Keep your working site and deployment in place while you test.
 
 ## Save a baseline
 

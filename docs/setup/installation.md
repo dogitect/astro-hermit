@@ -3,7 +3,7 @@ title: Installation
 description: Start a handbook with Astro or upgrade the Hermit package in an existing site.
 ---
 
-These instructions target `0.1.0-beta.1`. Check [GitHub Releases](https://github.com/dogitect/astro-hermit/releases) for Beta.1 before installing. Until it appears, follow the [Alpha.3 installation guide](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.3/docs/setup/installation.md).
+Use the tagged starter below for a new handbook. For a different version, open its tag in [GitHub Releases](https://github.com/dogitect/astro-hermit/releases) and follow the installation guide in that revision.
 
 ## New site
 

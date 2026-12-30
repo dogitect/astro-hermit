@@ -7,7 +7,7 @@ Install [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](htt
 
 ## Create the handbook
 
-Check that Beta.1 appears in [GitHub Releases](https://github.com/dogitect/astro-hermit/releases). Until then, use the [Alpha.3 quick start](https://github.com/dogitect/astro-hermit/blob/v0.1.0-alpha.3/docs/getting-started/quick-start.md).
+The command uses a tagged starter so everyone on your team starts with the same theme version. For other versions, see [GitHub Releases](https://github.com/dogitect/astro-hermit/releases).
 
 Choose a folder with no existing `handbook/` and run the [Astro project creator](https://docs.astro.build/en/install-and-setup/).
 
