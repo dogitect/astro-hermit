@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { preview } from 'astro';
 import { chromium } from 'playwright-core';
+import { outlineWidths, staticNavigation } from './reader-navigation.mjs';
 import { contentChecks } from './content-browser.mjs';
 import { stringify } from 'yaml';
 import { parseYaml, readSite } from '../theme/lib/config.mjs';
@@ -580,6 +581,15 @@ async function delayedSearch(page) {
       'Search should wait for hydration',
     );
     assert.ok(await page.locator('article h1').isVisible());
+    await page.setViewportSize({ width: 1024, height: 844 });
+    await page.locator('.tree-toggle').click();
+    await page.locator('#hermit-drawer[open] nav').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.reader .tree-toggle').waitFor();
+    await page.locator('.outline-open').click();
+    await page.locator('#hermit-sheet[open] a').first().waitFor();
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1440, height: 960 });
   } finally {
     held.resolve();
   }
@@ -873,6 +883,9 @@ try {
     await wrappedOutline(page, address);
     await technical(page, address);
     await responsive(page, address);
+    await outlineWidths(page, address);
+    await staticNavigation(address, true);
+    await staticNavigation(address, false);
     await missing(page, address);
     await visitArticles(page, address, 1440);
     await contentChecks(page, address, accessible);
@@ -890,6 +903,8 @@ try {
     await search(page, address);
     await technical(page, address);
     await missing(page, address);
+    await outlineWidths(page, address);
+    await staticNavigation(address, false);
     await visitArticles(page, address, 320);
     await contentChecks(page, address, accessible);
   });
@@ -912,7 +927,9 @@ try {
       await page.locator('.appearance:enabled').waitFor();
       assert.equal(
         await page
-          .locator('.search-trigger,.repository,#hermit-outline,.attribution,.bar astro-island')
+          .locator(
+            '.search-trigger,.repository,#hermit-outline,.outline-open,.attribution,.bar astro-island',
+          )
           .count(),
         0,
       );

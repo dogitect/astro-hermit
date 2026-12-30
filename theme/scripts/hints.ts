@@ -59,6 +59,7 @@ for (const box of document.querySelectorAll<HTMLElement>('.prose .annotation')) 
       box.style.removeProperty('visibility');
     }
   });
+  box.dataset.ready = '';
   // A reader can activate the native button while this module is loading.
   if (box.matches(':popover-open')) anchor(document.activeElement);
 }

@@ -289,10 +289,10 @@
   font-size: 0.875rem;
   line-height: 1.45rem;
 }
-:root[data-js] .prose .annotation {
+.prose .annotation[data-ready] {
   visibility: hidden;
 }
-:root:not([data-js]) .prose .annotation {
+.prose .annotation:not([data-ready]) {
   inset: 0;
   height: fit-content;
   margin: auto;

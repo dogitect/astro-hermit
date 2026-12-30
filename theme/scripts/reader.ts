@@ -42,14 +42,16 @@ function bindTree(side: HTMLElement, toggle: HTMLButtonElement, dialog: HTMLDial
     }
   });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     parent.prepend(side);
     sync();
     toggle.focus({ preventScroll: true });
   });
   desktop.addEventListener('change', () => {
-    if (dialog.open) dialog.close();
+    if (desktop.matches && dialog.open) dialog.close();
     sync();
   });
+  state.treeReady = '';
   sync();
 }
 const side = document.getElementById('hermit-sidebar');

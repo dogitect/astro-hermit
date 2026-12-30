@@ -16,7 +16,6 @@ function track(
   });
   if (!entries.length) return;
 
-  const mobile = matchMedia('(width < 900px)');
   const desktop = matchMedia('(width >= 1200px)');
   const controls = document.querySelector<HTMLElement>('.controls');
   const open = document.querySelector<HTMLButtonElement>('.outline-open');
@@ -28,8 +27,14 @@ function track(
     close?.focus();
   });
   close?.addEventListener('click', () => sheet.close());
-  sheet.addEventListener('close', () => reader.append(outline));
-  mobile.addEventListener('change', () => sheet.close());
+  sheet.addEventListener('close', () => {
+    // A queued close event may arrive after the reader has reopened the sheet.
+    if (!sheet.open) reader.append(outline);
+  });
+  desktop.addEventListener('change', () => {
+    if (desktop.matches) sheet.close();
+  });
+  if (open && close) document.documentElement.dataset.outlineReady = '';
 
   let selected = entries[0];
   let pinnedAt: number | undefined;

@@ -357,20 +357,20 @@ article h1 {
 }
 
 @media (width >= 1200px) {
-  :root[data-collapsed] .reader {
+  :root[data-tree-ready][data-collapsed] .reader {
     --tree: 128px;
     --measure: 800px;
   }
-  :root[data-collapsed] :is(#hermit-tree, .appearance-host) {
+  :root[data-tree-ready][data-collapsed] :is(#hermit-tree, .appearance-host) {
     display: none;
   }
-  :root[data-collapsed] .sidebar {
+  :root[data-tree-ready][data-collapsed] .sidebar {
     inset: auto auto 0 0;
     width: auto;
     border: 0;
     background: transparent;
   }
-  :root[data-collapsed] .controls {
+  :root[data-tree-ready][data-collapsed] .controls {
     border: 0;
   }
 }
@@ -409,7 +409,7 @@ article h1 {
     padding-inline: 24px;
   }
   .bar .repository,
-  .reader .page-outline,
+  :root[data-outline-ready] .reader .page-outline,
   .reader .appearance-host,
   .reader #hermit-tree {
     display: none;
@@ -443,39 +443,12 @@ article h1 {
     padding: 0 10px;
     width: 100%;
   }
-}
-@media (width < 900px) {
-  .bar {
-    gap: 8px;
-    padding: 0 12px 0 20px;
-  }
-  .identity {
-    min-height: 44px;
-    font-size: 18px;
-  }
-  .long-name {
-    display: none;
-  }
-  .short-name {
-    display: inline;
-  }
-  .outline-open {
+  :root[data-outline-ready] .outline-open {
     font-size: 21px;
     display: flex;
     width: 44px;
     height: 44px;
     flex: none;
-  }
-  .reader .controls {
-    margin-inline: 20px;
-  }
-  #hermit-main {
-    padding-top: 22px;
-  }
-  article h1 {
-    font-size: 1.875rem;
-    line-height: 2.375rem;
-    letter-spacing: -0.9px;
   }
   #hermit-sheet {
     margin-top: auto;
@@ -499,7 +472,7 @@ article h1 {
     line-height: 28px;
     margin-bottom: 5px;
   }
-  .outline-close {
+  #hermit-sheet .outline-close {
     display: flex;
   }
   .page-outline a {
@@ -507,16 +480,53 @@ article h1 {
     padding-right: 8px;
   }
 }
-:root:not([data-js]) :is(.controls, .outline-open, .search-trigger) {
+@media (width < 900px) {
+  .bar {
+    gap: 8px;
+    padding: 0 12px 0 20px;
+  }
+  .identity {
+    min-height: 44px;
+    font-size: 18px;
+  }
+  .long-name {
+    display: none;
+  }
+  .short-name {
+    display: inline;
+  }
+  .reader .controls {
+    margin-inline: 20px;
+  }
+  #hermit-main {
+    padding-top: 22px;
+  }
+  article h1 {
+    font-size: 1.875rem;
+    line-height: 2.375rem;
+    letter-spacing: -0.9px;
+  }
+}
+:root:not([data-tree-ready]) .controls,
+:root:not([data-tree-ready]) .search-trigger:disabled {
   display: none;
 }
 @media (width < 1200px) {
-  :root:not([data-js]) .reader .sidebar {
+  /* Keep native links in the page until each dialog has working controls. */
+  :root:not([data-outline-ready]) .reader .page-outline {
+    position: static;
+    width: auto;
+    max-height: none;
+    max-width: calc(var(--measure) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 0 var(--gutter) 40px;
+  }
+  :root:not([data-tree-ready]) .reader .sidebar {
     position: static;
     width: auto;
     height: auto;
   }
-  :root:not([data-js]) .reader #hermit-tree {
+  :root:not([data-tree-ready]) .reader #hermit-tree {
     display: block;
   }
 }
