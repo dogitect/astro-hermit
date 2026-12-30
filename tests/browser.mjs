@@ -41,7 +41,13 @@ async function verifySite(options, run, files) {
     await writeFile(join(root, '_config.yaml'), settings);
     execFileSync(
       process.execPath,
-      [resolve(consumer, 'node_modules/astro/bin/astro.mjs'), 'build'],
+      [
+        ...(options.repo_url === 'https://github.com/example/preview'
+          ? ['--import', new URL('./preview-repository.mjs', import.meta.url).href]
+          : []),
+        resolve(consumer, 'node_modules/astro/bin/astro.mjs'),
+        'build',
+      ],
       {
         cwd: root,
         timeout: 90000,
@@ -1147,12 +1153,21 @@ try {
   });
   const green = {
     ...example,
+    repo_url: 'https://github.com/example/preview',
     base: '/astro-hermit/',
     theme: { ...example.theme, accent: 'evergreen' },
   };
   await verifySite(green, async (page, address) => {
     assert.equal(await page.locator('.bar details, link[rel=alternate]').count(), 0);
     assert.ok(await page.locator('.bar .repository').isVisible());
+    for (const selector of ['.bar .repository', '.reader-tree .repository']) {
+      const repo = page.locator(selector);
+      assert.equal(await repo.getAttribute('href'), green.repo_url);
+      assert.deepEqual(
+        await repo.locator('.stat').evaluateAll((stats) => stats.map((stat) => stat.title)),
+        ['Stars · 0', 'Forks · 5'],
+      );
+    }
     await appearance(page, '067057', '74DCB9');
     await search(page, address);
     await largeSearch(page, address);

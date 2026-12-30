@@ -68,7 +68,12 @@ const counts = z.object({
   stargazers_count: z.int().nonnegative(),
   forks_count: z.int().nonnegative(),
 });
-const release = z.object({ tag_name: z.string().min(1) });
+const notFound = Symbol('not found');
+const release = z.object({
+  tag_name: z.string().min(1),
+  prerelease: z.literal(false).optional(),
+  draft: z.literal(false).optional(),
+});
 
 /** @param {string} path */
 async function github(path) {
@@ -78,6 +83,7 @@ async function github(path) {
       signal: AbortSignal.timeout(3000),
       redirect: 'error',
     });
+    if (response.status === 404) return notFound;
     if (!response.ok) return undefined;
     /** @type {unknown} */
     const data = await response.json();
@@ -98,6 +104,7 @@ export async function repositoryInfo(url) {
     url,
     stars: values?.stargazers_count,
     forks: values?.forks_count,
-    version: release.safeParse(latest).data?.tag_name,
+    // A public repository without a stable release is different from a failed request.
+    version: values && latest === notFound ? null : release.safeParse(latest).data?.tag_name,
   };
 }

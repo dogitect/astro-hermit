@@ -194,7 +194,7 @@ search: false
 
 ## repo_url
 
-An optional string in the form `https://github.com/owner/repository`. The starter omits it. Supply your own public repository to display the link. The build or development server requests public counts and the latest release from GitHub using the repository name alone. An unavailable value appears as a dash. The repository link still works.
+An optional string in the form `https://github.com/owner/repository`. The starter omits it. Supply your own public repository to display the link. The build or development server uses the repository name to request stars, forks and the latest stable release from GitHub. A public repository with only pre-releases shows the counts without a release tag. The tag describes the linked repository. Check `bun.lock` for the installed theme version. If a request fails, a dash marks the unavailable value and the repository link still works.
 
 ```yaml title="_config.yaml"
 repo_url: https://github.com/dogitect/astro-hermit

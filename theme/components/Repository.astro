@@ -4,7 +4,7 @@ import { repository } from '../lib/library';
 const summary = await repository;
 const count = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 const stats = summary && [
-  ['tag', 'Latest release', summary.version],
+  ...(summary.version === null ? [] : [['tag', 'Latest stable release', summary.version]]),
   ['star', 'Stars', summary.stars === undefined ? undefined : count.format(summary.stars)],
   ['git-fork', 'Forks', summary.forks === undefined ? undefined : count.format(summary.forks)],
 ];

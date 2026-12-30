@@ -188,7 +188,7 @@ test('index pages preserve directory routes and URL prefixes respect path bounda
   }
 });
 
-test('real zero repository counters survive an unavailable release, and offline counts are absent', async (t) => {
+test('distinguish a public repository without a stable release from a failed lookup', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => {
     if (url.endsWith('/releases/latest')) return new Response('', { status: 404 });
     return Response.json({ stargazers_count: 0, forks_count: 5 });
@@ -199,14 +199,33 @@ test('real zero repository counters survive an unavailable release, and offline 
     name: 'dogitect/astro-hermit',
     stars: 0,
     forks: 5,
-    version: undefined,
+    version: null,
   });
+  for (const [status, body, expected] of [
+    [200, { tag_name: 'v1.0.0', prerelease: false }, 'v1.0.0'],
+    [200, { tag_name: 'v1.1.0-beta.1', prerelease: true }, undefined],
+    [200, null, undefined],
+    [403, {}, undefined],
+    [503, {}, undefined],
+  ]) {
+    globalThis.fetch.mock.mockImplementation(async (url) =>
+      url.endsWith('/releases/latest')
+        ? Response.json(body, { status })
+        : Response.json({ stargazers_count: 0, forks_count: 0 }),
+    );
+    const result = await repositoryInfo(url);
+    assert.equal(result.version, expected);
+    assert.equal(result.forks, 0);
+  }
+  globalThis.fetch.mock.mockImplementation(async () => new Response('', { status: 404 }));
+  assert.equal((await repositoryInfo(url)).version, undefined);
   globalThis.fetch.mock.mockImplementation(async () => {
     throw new Error('offline');
   });
   const offline = await repositoryInfo(url);
   assert.equal(offline.name, 'dogitect/astro-hermit');
   assert.equal(offline.stars, undefined);
+  assert.equal(offline.version, undefined);
 });
 
 test('the modification date uses a tracked file, never the build clock', (t) => {
