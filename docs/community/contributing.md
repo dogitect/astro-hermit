@@ -120,6 +120,14 @@ The Chrome suite includes keyboard navigation, text enlarged to 200% and narrow 
 2. Navigate with the keyboard alone. Open and dismiss search, switch tabs and follow a footnote back to the citation. Check focus after each step. Enlarge text to 200% and check that reading and navigation still work without clipping.
 3. With VoiceOver on Safari and NVDA on Firefox, check the article heading, outline, search result count, selected tab and footnote descriptions. Confirm that the announced destination matches the visible one.
 
+### Measure larger handbooks
+
+Run `bun run benchmark` from the root of a full Git checkout with Google Chrome installed. This optional check builds 100, 500 and 1,000 short English articles under `.astro/`. It prints the environment and one JSON record per size, then removes each temporary site and browser profile. Repeat on the same machine under similar load when comparing revisions.
+
+- Build time includes Node startup, a forced Astro build and Git tracing. Peak memory is the build process’s maximum resident set in MiB. It excludes child processes. The Git count covers `git log --follow` calls for the generated articles. They have no committed history, so the timings do not represent a long revision history.
+- Each article contributes a title and two sections to the index. The benchmark reports raw index bytes and preparation time. For queries matching every article, one article and none, it reports median and 95th percentile search times in Node after ten warm-ups and 100 measured calls per query. These exclude network and rendering time.
+- A fresh headless Chrome profile loads the opening page at 1440 × 960. Navigation and resource timings give the request count and transfer sizes over loopback once search is ready and fonts have loaded. The check counts navigation links, confirms the index loads only on demand and verifies the search result for the final article.
+
 ## Check the starter
 
 From the root, inspect the package and exercise the two installation paths. Use an installed Google Chrome for the headless browser checks. Keep all review archives outside `public/` and the site’s `dist/`.

@@ -17,6 +17,7 @@
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
     "check": "bun run prepare && ASTRO_TELEMETRY_DISABLED=1 astro check && prettier --check .",
     "test": "bun run prepare && node --test tests/*.test.mjs",
+    "benchmark": "bun run prepare && node tests/benchmark.mjs",
     "test:browser": "bun run prepare && node tests/browser.mjs"
   },
   "dependencies": {
