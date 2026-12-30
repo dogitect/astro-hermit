@@ -337,6 +337,20 @@ try {
   );
   await writeFile(home, originalHome);
   await writeFile(yaml, originalConfig);
+  for (const name of ['3xx.md', '404/index.md']) {
+    const file = join(site, 'docs', name);
+    if (name.includes('/')) await mkdir(join(site, 'docs/404'));
+    await writeFile(file, '---\ntitle: Reserved\n---\n');
+    assert.throws(
+      () => bun(['run', 'build']),
+      (error) => {
+        const report = error.stdout + error.stderr;
+        assert.ok(report.includes('docs/' + name) && report.includes('conflicts between'), report);
+        return true;
+      },
+    );
+    await rm(file);
+  }
   await writeFile(join(site, 'docs/guides.md'), '---\ntitle: Overview\n---\n');
   await writeFile(join(site, 'docs/guides/index.md'), '---\ntitle: Duplicate\n---\n');
   assert.throws(

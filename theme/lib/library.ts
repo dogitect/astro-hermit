@@ -1,10 +1,13 @@
 import { repositoryInfo } from './metadata.mjs';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { parseConfig } from './config.mjs';
-import { routeFor } from './paths.mjs';
+import { reservedRoutes, routeFor } from './paths.mjs';
 
 // Only the validated, public theme options cross from the Astro hook to the page module.
-declare const __HERMIT_OPTIONS__: ReturnType<typeof parseConfig> & { trailingSlash: boolean };
+declare const __HERMIT_OPTIONS__: ReturnType<typeof parseConfig> & {
+  trailingSlash: boolean;
+  redirectPage: boolean;
+};
 export const config = {
   ...__HERMIT_OPTIONS__,
   base: import.meta.env.BASE_URL.replace(/\/?$/, '/'),
@@ -35,7 +38,7 @@ function autoGroups(files: string[]) {
 
 export async function library() {
   const entries = await getCollection('docs');
-  const routes = new Map([['404', 'the 404 page']]);
+  const routes = reservedRoutes(config.redirectPage);
   const documents = new Map<string, DocumentPage>();
 
   for (const entry of entries) {

@@ -336,3 +336,40 @@ test('article dates share checkout checks and follow each clean file once per bu
     false,
   );
 });
+
+test('only active templates reserve top-level article and redirect routes', () => {
+  function setup(redirectPage, redirects) {
+    const root = new URL('../starter/', import.meta.url);
+    const routes = [];
+    hermit({ redirects }).hooks['astro:config:setup']({
+      config: {
+        root,
+        srcDir: new URL('src/', root),
+        publicDir: new URL('public/', root),
+        outDir: new URL('dist/', root),
+        base: '/',
+        experimental: { redirectPage },
+        build: { format: 'directory' },
+        vite: {},
+        markdown: {},
+        integrations: [],
+      },
+      addWatchFile() {},
+      updateConfig() {},
+      injectRoute({ pattern }) {
+        routes.push(pattern);
+      },
+    });
+    return routes;
+  }
+  for (const path of ['/404/', '/3xx/']) {
+    assert.throws(
+      () => setup(true, { [path]: '/guide/' }),
+      (e) =>
+        e.message.includes('_config.yaml: redirects.' + path) && e.message.includes('reserved'),
+    );
+    assert.throws(() => setup(true, { '/old/': path }), /redirects.*reserved/);
+  }
+  assert.ok(!setup(false, { '/3xx/': '/guide/' }).includes('/3xx'));
+  assert.ok(setup(true, { '/guides/404/': '/guides/3xx/' }).includes('/3xx'));
+});

@@ -97,7 +97,7 @@ licence:
 | `docs/guides/index.md`   | `/guides/`         | `/handbook/guides/`         |
 | `docs/guides/preview.md` | `/guides/preview/` | `/handbook/guides/preview/` |
 
-Avoid pairs such as `docs/guides.md` and `docs/guides/index.md`. They describe the same route, so the build stops and names both files. Keep `404` for the missing-page template. When you rename a guide, change links and navigation entries and add a [redirect](/setup/configuration/#redirects) for bookmarks.
+Avoid pairs such as `docs/guides.md` and `docs/guides/index.md`. They describe the same route, so the build stops and names both files. Keep `404` for the missing-page template. The starter also reserves `3xx` for the redirect page. Avoid these names for root articles, directory indexes and redirect paths. A nested article such as `docs/guides/404.md` is fine. When you rename a guide, change links and navigation entries and add a [redirect](/setup/configuration/#redirects) for bookmarks.
 
 ## Store images and downloads
 

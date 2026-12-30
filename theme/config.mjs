@@ -4,6 +4,7 @@ import react from '@astrojs/react';
 import tailwind from '@tailwindcss/vite';
 import { checkAssets, parseConfig } from './lib/config.mjs';
 export { readSite } from './lib/config.mjs';
+import { reservedRoutes } from './lib/paths.mjs';
 import { markdown } from './dist/markdown.mjs';
 
 /**
@@ -24,6 +25,24 @@ export default function hermit(options = {}) {
         trailingSlash =
           config.trailingSlash === 'always' ||
           (config.trailingSlash === 'ignore' && config.build.format === 'directory');
+        const customRedirect = existsSync(new URL('pages/3xx.astro', config.srcDir));
+        const redirectPage = Boolean(config.experimental.redirectPage || customRedirect);
+        const reserved = reservedRoutes(redirectPage);
+        for (const [from, to] of Object.entries(theme.redirects ?? {})) {
+          for (const path of [from, to]) {
+            const owner = reserved.get(path.slice(1, -1));
+            if (owner)
+              throw new Error(
+                '_config.yaml: redirects.' +
+                  from +
+                  ' cannot use ' +
+                  path +
+                  ' reserved for ' +
+                  owner +
+                  '.',
+              );
+          }
+        }
         const hasTailwind = config.vite.plugins
           ?.flat()
           .some(
@@ -51,7 +70,7 @@ export default function hermit(options = {}) {
             define: {
               __HERMIT_PROJECT_ROOT__: JSON.stringify(fileURLToPath(config.root)),
               __HERMIT_MODULE_URL__: JSON.stringify(import.meta.url),
-              __HERMIT_OPTIONS__: JSON.stringify({ ...theme, trailingSlash }),
+              __HERMIT_OPTIONS__: JSON.stringify({ ...theme, trailingSlash, redirectPage }),
             },
             plugins: hasTailwind ? [] : [tailwind()],
             resolve: { dedupe: ['react', 'react-dom'] },
@@ -81,10 +100,7 @@ export default function hermit(options = {}) {
         page('/[...slug]', '[...slug].astro');
         page('/404', '404.astro');
         // Alpha.1 and existing sites can supply their own Astro redirect page.
-        if (
-          config.experimental.redirectPage &&
-          !existsSync(new URL('pages/3xx.astro', config.srcDir))
-        ) {
+        if (redirectPage && !customRedirect) {
           page('/3xx', '3xx.astro');
         }
         if (theme.search) page('/search.json', 'search.json.ts');
