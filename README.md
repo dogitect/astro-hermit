@@ -39,7 +39,7 @@ Check a nested page, a search result and an image. Publish the contents of `dist
 
 ## Run the documentation site
 
-Run these commands at the root of this checkout. Bun connects the documentation site to the local theme package.
+Run these commands at the repository root. Bun connects the documentation site to the local theme package. The checkout can include changes made since the [published starter](#create-a-handbook).
 
 ```sh
 bun install --frozen-lockfile
@@ -48,7 +48,9 @@ bun run dev
 
 ## Contribute
 
-Read [Contributing](docs/community/contributing.md) for the architecture, package checks and tests. Use [GitHub Issues](https://github.com/dogitect/astro-hermit/issues) for questions and [bug reports](docs/community/report-a-bug.md). Check [GitHub Releases](https://github.com/dogitect/astro-hermit/releases) for published versions.
+Start with the [architecture guide](docs/community/contributing.md#architecture) and [local checks](docs/community/contributing.md#check-the-result). Use [GitHub Issues](https://github.com/dogitect/astro-hermit/issues) for open work, questions and [bug reports](docs/community/report-a-bug.md).
+
+[Pull requests](https://github.com/dogitect/astro-hermit/pulls) show proposed changes. The [check history](https://github.com/dogitect/astro-hermit/actions/workflows/pull-request.yml) records the results for each tested revision. See [GitHub Releases](https://github.com/dogitect/astro-hermit/releases) for published versions.
 
 ## Licence
 
