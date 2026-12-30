@@ -5,7 +5,7 @@ import test from 'node:test';
 import { parse } from 'yaml';
 import hermit from '../theme/config.mjs';
 import { checkAssets, parseConfig, parseYaml, readSite } from '../theme/lib/config.mjs';
-import { gitDate, repositoryInfo } from '../theme/lib/metadata.mjs';
+import { gitDate, gitDates, repositoryInfo } from '../theme/lib/metadata.mjs';
 import { contrast, palette, previewAccents } from '../theme/lib/palette.mjs';
 import { routeFor, withBase } from '../theme/lib/paths.mjs';
 
@@ -291,4 +291,46 @@ test('the GitHub Pages example separates build and deploy permissions', () => {
   assert.equal(workflow.jobs.build.steps[0].with['fetch-depth'], 0);
   assert.equal(workflow.jobs.build.steps[0].with['persist-credentials'], false);
   assert.equal(workflow.jobs.build.steps[1].uses, 'withastro/action@v6');
+});
+
+test('article dates share checkout checks and follow each clean file once per build', () => {
+  const calls = [];
+  const files = [
+    'docs/clean.md',
+    'docs/new.md',
+    'docs/edited.md',
+    'docs/staged.md',
+    'docs/clean.md',
+  ];
+  const run = (args) => {
+    calls.push(args);
+    if (args[0] === 'rev-parse') return 'false\nsite/\n';
+    if (args[0] === 'status')
+      return '?? site/docs/new.md\0 M site/docs/edited.md\0M  site/docs/staged.md\0';
+    return '2026-12-02\n';
+  };
+  const dates = gitDates(files, '.', run);
+  assert.deepEqual([...dates], [['docs/clean.md', '2026-12-02']]);
+  assert.deepEqual(
+    calls.map(([name]) => name),
+    ['rev-parse', 'status', 'log'],
+  );
+  assert.ok(calls[1].includes('-z') && calls[1].includes('--no-renames'));
+  assert.ok(calls[2].includes('--follow'));
+  assert.equal(calls[2].at(-1), files[0]);
+  assert.equal(gitDates(files, '.', () => 'true\n\n').size, 0);
+  assert.equal(
+    gitDates(files, '.', () => {
+      throw new Error('Not a checkout');
+    }).size,
+    0,
+  );
+  assert.equal(gitDates([], '.', run).size, 0);
+  assert.equal(calls.length, 3);
+  assert.equal(
+    gitDates(files, '.', (args) =>
+      args[0] === 'status' ? ' M site/docs/clean.md\0' : run(args),
+    ).has(files[0]),
+    false,
+  );
 });

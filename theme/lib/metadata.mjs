@@ -1,25 +1,67 @@
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
 
+/** @param {string[]} args @param {string} cwd */
+function git(args, cwd) {
+  return execFileSync('git', ['--literal-pathspecs', ...args], {
+    cwd,
+    timeout: 3000,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+/**
+ * One snapshot per static build. Porcelain paths are relative to the repository
+ * root, which can sit above the site's working directory.
+ * @param {string[]} files
+ * @param {string} [cwd]
+ * @param {typeof git} [run]
+ */
+export function gitDates(files, cwd = process.cwd(), run = git) {
+  /** @type {Map<string, string>} */
+  const dates = new Map();
+  if (!files.length) return dates;
+  const paths = new Set(files);
+  /** @type {Set<string>} */
+  const dirty = new Set();
+  try {
+    const [shallow, prefix] = run(
+      ['rev-parse', '--is-shallow-repository', '--show-prefix'],
+      cwd,
+    ).split('\n');
+    if (shallow !== 'false' || prefix === undefined) return dates;
+    // Limit the pathspec to the relevant top-level directories even for large handbooks.
+    const roots = new Set(files.map((file) => file.split('/')[0]));
+    const status = run(
+      ['status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all', '--', ...roots],
+      cwd,
+    );
+    for (const record of status.split('\0')) {
+      const path = record.slice(3);
+      if (path.startsWith(prefix)) dirty.add(path.slice(prefix.length));
+    }
+  } catch {
+    // Archives and non-Git projects have no reliable modification dates.
+    return dates;
+  }
+  for (const file of paths) {
+    if (dirty.has(file)) continue;
+    try {
+      const value = run(['log', '-1', '--follow', '--format=%cs', '--', file], cwd);
+      const date = z.iso.date().safeParse(value.trim()).data;
+      if (date) dates.set(file, date);
+    } catch {
+      // A failed history lookup only invalidates this article.
+      continue;
+    }
+  }
+  return dates;
+}
+
 /** @param {string} file @param {string} [cwd] */
 export function gitDate(file, cwd = process.cwd()) {
-  /** @param {string[]} args */
-  const git = (args) =>
-    execFileSync('git', args, {
-      cwd,
-      timeout: 3000,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim();
-  try {
-    if (git(['rev-parse', '--is-shallow-repository']) !== 'false') return;
-    if (git(['status', '--porcelain', '--', file])) return;
-    const value = git(['log', '-1', '--follow', '--format=%cs', '--', file]);
-    return z.iso.date().safeParse(value).data;
-  } catch {
-    // Archives and non-Git projects have no reliable modification date.
-    return undefined;
-  }
+  return gitDates([file], cwd).get(file);
 }
 
 const counts = z.object({

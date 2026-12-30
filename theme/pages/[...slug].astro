@@ -7,20 +7,35 @@ import AccentPreview from '../components/AccentPreview';
 import Reader from '../components/Reader.astro';
 import ArticleEnd from '../components/ArticleEnd.astro';
 import { config, library } from '../lib/library';
+import { gitDates } from '../lib/metadata.mjs';
+declare const __HERMIT_PROJECT_ROOT__: string;
 
 export const getStaticPaths = (async () => {
   const groups = await library();
   const pages = groups.flatMap((group) => group.pages);
+  const files =
+    config.last_updated && !import.meta.env.DEV
+      ? pages.flatMap(({ entry }) =>
+          entry.filePath && !entry.data.updated ? [entry.filePath] : [],
+        )
+      : [];
+  const dates = gitDates(files, __HERMIT_PROJECT_ROOT__);
   return groups.flatMap((group) =>
     group.pages.map((current) => ({
       params: { slug: current.slug || undefined },
-      props: { current, groups, pages, group: group.label },
+      props: {
+        current,
+        groups,
+        pages,
+        group: group.label,
+        date: current.entry.filePath ? dates.get(current.entry.filePath) : undefined,
+      },
     })),
   );
 }) satisfies GetStaticPaths;
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { current, groups, pages, group } = Astro.props;
+const { current, groups, pages, group, date } = Astro.props;
 const { Content, headings } = await render(current.entry);
 const { title } = current.entry.data;
 const showSymbols = current.entry.rendered?.html?.includes('<div data-hermit-symbol-search');
@@ -42,6 +57,6 @@ const showSymbols = current.entry.rendered?.html?.includes('<div data-hermit-sym
     </div>
     {current.hasAccentPreview && <AccentPreview configured={config.theme.accent} client:load />}
     {showSymbols && <SymbolSearch emojis={nameToEmoji} client:load />}
-    <ArticleEnd {current} {pages} />
+    <ArticleEnd {current} {pages} {date} />
   </article>
 </Reader>

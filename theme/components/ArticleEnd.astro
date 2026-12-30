@@ -5,6 +5,7 @@ declare const __HERMIT_PROJECT_ROOT__: string;
 interface Props {
   current: DocumentPage;
   pages: DocumentPage[];
+  date?: string;
 }
 const { current, pages } = Astro.props;
 const index = pages.findIndex((p) => p.slug === current.slug);
@@ -14,7 +15,11 @@ const { data, filePath } = current.entry;
 const copyright = data.copyright === undefined ? config.copyright : data.copyright;
 const licence = data.licence === undefined ? config.licence : data.licence;
 const date =
-  config.last_updated && (data.updated ?? (filePath && gitDate(filePath, __HERMIT_PROJECT_ROOT__)));
+  config.last_updated &&
+  (data.updated ??
+    (import.meta.env.DEV && filePath
+      ? gitDate(filePath, __HERMIT_PROJECT_ROOT__)
+      : Astro.props.date));
 ---
 
 {(previous || next) && (
