@@ -232,6 +232,8 @@ If a job fails, inspect the first failure. After a transient failure, retry only
 
 Search open and closed issues with `gh issue list --state all --search "your terms"` before starting work. Reuse the matching issue or open one that describes the goal, how to reproduce the behaviour and what would count as a fix.
 
+[Check pull request](https://github.com/dogitect/astro-hermit/blob/main/.github/workflows/pull-request.yml) runs on pull requests to `main` with read-only repository access. It checks the frozen installation, formatting, types, offline release guards and static build, then tests the reader in Chrome, the packed starter and the upgrade and rollback paths. It cannot publish a package or deploy the site.
+
 Every change to `main` goes through a reviewed pull request. Work on a branch, keep the diff focused and check for personal paths, credentials and generated output. Sign the commits locally and link the issue in the subject, for example `docs: clarify the preview command (Refs #N)`.
 
 Link the issue in the [pull request](https://github.com/dogitect/astro-hermit/pulls). Describe the original behaviour, the change and the exact steps another person can use to verify it. Include the results and name checks you could not run so reviewers know what still needs attention.

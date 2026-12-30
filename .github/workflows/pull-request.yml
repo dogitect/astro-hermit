@@ -1,0 +1,46 @@
+name: Check pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hermit-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The upgrade rehearsal needs the original Alpha.1 tag.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - name: Check the site, types and offline release guards
+        run: |
+          bun install --frozen-lockfile
+          bun run check
+          bun run tsc --noEmit
+          bun run test
+          bun run build
+      - name: Exercise the reader, packed starter and upgrade path
+        run: |
+          google-chrome --version
+          bun run test:browser
+          npm pack ./theme --dry-run
+          node tests/starter-browser.mjs
+          node tests/upgrade.mjs
