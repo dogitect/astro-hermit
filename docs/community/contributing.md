@@ -170,10 +170,10 @@ Set the theme’s `publishConfig.tag` to its own channel, or `latest` for Stable
 
 ### Write the release notes
 
-Write the commit message in a temporary file outside the checkout. Link the issue in the subject with `Refs #N`. Keep the body for the release notes alone. Actions uses the exact tag as the GitHub Release title and reads the body from the verified commit. This example uses the retrospective issue records for Alpha.3.
+Write the commit message in a temporary file outside the checkout. End the signed commit subject with the issue number in parentheses, as in `(#8)`. Keep the body for the release notes alone. Actions uses the exact tag as the GitHub Release title and reads the body from the verified commit. This example uses the retrospective issue records for Alpha.3.
 
 ```text
-chore: prepare Astro Hermit v0.1.0-alpha.3 (Refs #8)
+chore: prepare Astro Hermit v0.1.0-alpha.3 (#8)
 
 You can now trace the npm package to the signed revision that produced it.
 
@@ -271,6 +271,6 @@ Search open and closed issues with `gh issue list --state all --search "your ter
 
 [Check pull request](https://github.com/dogitect/astro-hermit/blob/main/.github/workflows/pull-request.yml) runs on pull requests to `main` with read-only repository access. It checks the frozen installation, formatting, types, offline release guards and static build, then tests the reader in Chrome, the packed starter and the upgrade and rollback paths. It cannot publish a package or deploy the site.
 
-Every change to `main` goes through a reviewed pull request. Work on a branch, keep the diff focused and check for personal paths, credentials and generated output. Sign the commits locally and link the issue in the subject, for example `docs: clarify the preview command (Refs #N)`.
+Every change to `main` goes through a reviewed pull request. Work on a branch, keep the diff focused and check for personal paths, credentials and generated output. Sign each commit locally and end its subject with `(#N)`, where `N` is the issue number. For example, use `docs: clarify the preview command (#N)`.
 
-Link the issue in the [pull request](https://github.com/dogitect/astro-hermit/pulls). Describe the original behaviour, the change and the exact steps another person can use to verify it. Include the results and name checks you could not run so reviewers know what still needs attention.
+In the [pull request](https://github.com/dogitect/astro-hermit/pulls) description, use `Refs #N` with the same issue number. Describe the original behaviour, the change and the exact steps another person can use to verify it. Include the results and name checks you could not run so reviewers know what still needs attention.
