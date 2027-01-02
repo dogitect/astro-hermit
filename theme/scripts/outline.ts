@@ -1,4 +1,4 @@
-import { fragmentId } from './fragment';
+import { fragmentId, restoringPosition } from './fragment';
 
 function track(
   outline: HTMLElement,
@@ -13,7 +13,6 @@ function track(
   const entries = links.flatMap((link) => {
     const heading = document.getElementById(fragmentId(link.hash));
     if (!heading) return [];
-    heading.tabIndex = -1;
     return [{ link, heading }];
   });
   if (!entries.length) return;
@@ -54,8 +53,13 @@ function track(
   }
 
   function update() {
-    if (pinnedAt === window.scrollY) return;
-    pinnedAt = undefined;
+    if (pinnedAt !== undefined) {
+      // Hiding inactive tab panels can shorten the page and clamp the initial jump.
+      const root = document.documentElement;
+      pinnedAt = Math.min(pinnedAt, root.scrollHeight - root.clientHeight);
+      if (pinnedAt === window.scrollY) return;
+      pinnedAt = undefined;
+    }
     const tools = desktop.matches ? 0 : (controls?.offsetHeight ?? 0);
     const middle = (header.getBoundingClientRect().bottom + window.innerHeight - tools) / 2;
     let current = entries[0];
@@ -69,16 +73,28 @@ function track(
     highlight(current);
   }
 
-  // A direct jump can land near the page end, where a heading cannot reach the midpoint.
-  function jump(entry: typeof selected) {
-    if (sheet.open) sheet.close();
-    for (let parent = entry.heading.parentElement; parent; parent = parent.parentElement) {
+  function reveal(heading: HTMLElement) {
+    for (let parent = heading.parentElement; parent; parent = parent.parentElement) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
     }
-    entry.heading.dispatchEvent(new Event('hermit:reveal', { bubbles: true }));
+    heading.dispatchEvent(new Event('hermit:reveal', { bubbles: true }));
+  }
+
+  // A direct jump can land near the page end, where a heading cannot reach the midpoint.
+  function jump(entry: typeof selected, keyboard = false) {
+    if (sheet.open) sheet.close();
+    const { heading } = entry;
+    reveal(heading);
     highlight(entry);
-    entry.heading.focus({ preventScroll: true });
-    entry.heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+    // Keep fragment targets passive except for keyboard and assistive activation.
+    if (keyboard) {
+      if (!heading.hasAttribute('tabindex')) {
+        heading.tabIndex = -1;
+        heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true });
+      }
+      heading.focus({ preventScroll: true });
+    }
+    heading.scrollIntoView({ block: 'start', behavior: 'instant' });
     pinnedAt = window.scrollY;
   }
 
@@ -87,7 +103,7 @@ function track(
       if (e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();
       if (location.hash !== entry.link.hash) history.pushState(null, '', entry.link.hash);
-      jump(entry);
+      jump(entry, e.detail === 0);
     });
   }
   let frame = 0;
@@ -98,18 +114,21 @@ function track(
       update();
     });
   }
-  function fromHash() {
+  function fromHash(restore = false) {
     const id = fragmentId(location.hash);
     const entry = entries.find(({ heading }) => heading.id === id);
-    if (entry) jump(entry);
-    else schedule();
+    if (entry && !restore) return jump(entry);
+    // Open hidden content without overriding the browser's saved reading position.
+    if (entry) reveal(entry.heading);
+    schedule();
   }
-  window.addEventListener('hashchange', fromHash);
+  window.addEventListener('hashchange', () => fromHash());
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
   new ResizeObserver(schedule).observe(article);
-  if (document.readyState === 'complete') fromHash();
-  else window.addEventListener('load', fromHash, { once: true });
+  const initial = () => fromHash(restoringPosition());
+  if (document.readyState === 'complete') initial();
+  else window.addEventListener('load', initial, { once: true });
 }
 
 const outline = document.querySelector<HTMLElement>('.reader > .page-outline');

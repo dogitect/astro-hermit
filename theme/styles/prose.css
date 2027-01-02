@@ -6,9 +6,23 @@
   overflow-wrap: anywhere;
 }
 
+:root[data-theme='light'] .prose {
+  color: #36404e;
+}
+
+/* Use the variable weight only for reading text in the bundled family. */
+:root[data-font='Inter'] .prose > :is(p, ol, ul) {
+  font-weight: 380;
+}
+
+.prose > p {
+  text-wrap: wrap;
+}
+
 .prose > p:first-child {
   font-size: 1.0625rem;
-  line-height: 1.75rem;
+  line-height: 1.6;
+  color: var(--muted);
 }
 
 .prose > * + *,
@@ -16,7 +30,12 @@
   margin-block-start: 14px;
 }
 
+.prose > p + p {
+  margin-block-start: 1rem;
+}
+
 .prose :is(h2, h3, h4, h5, h6) {
+  text-wrap: balance;
   margin-block-start: 24px;
   color: var(--ink);
   font-weight: 600;
@@ -213,11 +232,12 @@
 }
 
 .prose :not(pre) > code {
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--wash);
-  padding: 0.125em 0.375em;
-  font-size: 0.8125rem;
-  line-height: 1.3125rem;
+  padding: 1px 4px;
+  font-size: 0.875em;
+  font-weight: 400;
+  line-height: 1.5;
   box-decoration-break: clone;
 }
 

@@ -467,6 +467,34 @@ async function previewAccentsOnPage(page, address, configured) {
   console.log('Verified interactive accents, appearance, copy and restore for', configured);
 }
 
+async function typography(page) {
+  const style = (selector, properties) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((node, keys) => {
+        const computed = getComputedStyle(node);
+        return keys.map((key) => computed[key]);
+      }, properties);
+  const type = ['fontSize', 'fontWeight', 'lineHeight', 'textWrap'];
+  assert.deepEqual(await style('.prose > p:first-child', type), ['17px', '380', '27.2px', 'wrap']);
+  assert.deepEqual(await style('.prose > p + p', [...type, 'marginTop', 'color']), [
+    '16px',
+    '380',
+    '27px',
+    'wrap',
+    '16px',
+    'rgb(54, 64, 78)',
+  ]);
+  for (const selector of ['article h1', '.prose h2']) {
+    assert.deepEqual(await style(selector, ['textWrap']), ['balance']);
+  }
+  assert.deepEqual(await style('.prose > p > code', ['fontWeight', 'borderRadius']), [
+    '400',
+    '3px',
+  ]);
+}
+
 async function outline(page) {
   const rail = page.locator('.outline-rule');
   const bounds = await rail.boundingBox();
@@ -501,9 +529,22 @@ async function outline(page) {
     }, delta);
     await check(id);
   }
-  await page.locator('#hermit-outline a[href="#troubleshooting"]').click();
+  const link = page.locator('#hermit-outline a[href="#troubleshooting"]');
+  const heading = page.locator('h2#troubleshooting');
+  await link.click();
   assert.ok(page.url().endsWith('#troubleshooting'));
+  assert.ok(await link.evaluate((node) => node === document.activeElement));
+  assert.equal(await heading.getAttribute('tabindex'), null);
+  await check('troubleshooting');
+  await link.press('Enter');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'troubleshooting');
+  assert.equal(await heading.getAttribute('tabindex'), '-1');
+  await link.focus();
+  assert.equal(await heading.getAttribute('tabindex'), null);
+  await heading.evaluate((node) => node.setAttribute('tabindex', '0'));
+  await link.press('Enter');
+  await heading.evaluate((node) => node.blur());
+  assert.equal(await heading.getAttribute('tabindex'), '0');
   await check('troubleshooting');
   await page.evaluate(() => {
     const mid = (document.querySelector('header').getBoundingClientRect().bottom + innerHeight) / 2;
@@ -513,6 +554,15 @@ async function outline(page) {
     );
   });
   await check('verify-the-deployment');
+
+  // The URL still names the clicked section. Reload must respect the new reading position.
+  const readingY = await page.evaluate(() => scrollY);
+  assert.ok(readingY > 0 && page.url().endsWith('#troubleshooting'));
+  await page.reload();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, readingY);
+  await check('verify-the-deployment');
+  assert.equal(await page.locator('.prose :is(h2,h3):focus').count(), 0);
   await page.evaluate(() => scrollTo(0, 0));
   await check('configure-the-base-path');
 }
@@ -542,6 +592,7 @@ async function wrappedOutline(page, address) {
       }),
     );
   const original = await metrics();
+  assert.equal(await links.first().evaluate((link) => getComputedStyle(link).textWrap), 'balance');
   assert.ok(original.some((item) => item.lines > 1));
   assert.ok(
     original.every((item) => Math.abs(item.spare) < 1),
@@ -551,7 +602,7 @@ async function wrappedOutline(page, address) {
     const link = page.locator('#hermit-outline a[href="#' + id + '"]');
     await link.click();
     assert.equal(await link.getAttribute('aria-current'), 'location');
-    assert.equal(await page.evaluate(() => document.activeElement.id), id);
+    assert.ok(await link.evaluate((node) => node === document.activeElement));
     assert.deepEqual(await metrics(), original);
   }
 }
@@ -831,7 +882,8 @@ async function responsive(page, address) {
       if (width === 390) await accessible(page);
       await page.locator('#hermit-sheet[open] a[href="#build-the-site"]').click();
       await page.locator('#hermit-sheet').waitFor({ state: 'hidden' });
-      assert.equal(await page.evaluate(() => document.activeElement.id), 'build-the-site');
+      assert.equal(await page.locator('#build-the-site:focus').count(), 0);
+      await page.locator('.outline-open:focus').waitFor();
       assert.equal(
         await page.locator('#hermit-outline a[aria-current]').getAttribute('href'),
         '#build-the-site',
@@ -903,17 +955,39 @@ async function hiddenMatches(page, address) {
   await page.locator('[data-footnote-backref]').nth(1).press('Enter');
   assert.equal(await ref.evaluate((node) => node.matches(':target')), true);
   await page.goto(article + '#notice-1');
-  await page.locator('h2#notice-1:focus').waitFor();
+  await page.locator('h2#notice-1:target').waitFor();
+  assert.equal(await page.locator('h2#notice-1:focus').count(), 0);
 }
 
 async function bookmarks(page, address) {
   const article = address + 'images/intro/';
   await page.goto(address);
-  await page.goto(article + '#%68idden-heading');
+  // Let the initial jump finish before the tabs hide their inactive panels.
+  const held = Promise.withResolvers();
+  await page.route(
+    '**/tabs.*.js',
+    async (route) => {
+      await held.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const current = page.locator('.page-outline a[href="#hidden-heading"][aria-current]');
+  try {
+    await page.goto(article + '#%68idden-heading');
+    await current.waitFor({ state: 'attached' });
+  } finally {
+    held.resolve();
+  }
   await page.locator('.content-tabs[data-ready]').waitFor();
   const heading = page.locator('#hidden-heading');
   assert.ok(await heading.isVisible());
-  await page.locator('#hidden-heading:focus').waitFor();
+  // Check after the outline has processed the resulting resize and scroll events.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  assert.equal(await current.count(), 1);
+  assert.equal(await page.locator('#hidden-heading:focus').count(), 0);
   await page.getByRole('tab', { name: 'One' }).click();
   await page.goBack();
   await heading.waitFor();
@@ -952,7 +1026,7 @@ async function bookmarks(page, address) {
   }
   await page.locator('.skip').press('Enter');
   await page.locator('main:focus').waitFor();
-  await page.locator('.page-outline a[href="#hermit-main"]').click();
+  await page.locator('.page-outline a[href="#hermit-main"]').press('Enter');
   await page.locator('h2#hermit-main:focus').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.tree-toggle').click();
@@ -973,7 +1047,8 @@ async function bookmarks(page, address) {
   await page.getByRole('combobox').fill('Launchpad');
   await page.getByRole('option').filter({ hasText: '🚀' }).click();
   await page.waitForURL(address + 'preview/#' + symbol);
-  await page.locator('h2:focus').filter({ hasText: '🚀' }).waitFor();
+  await page.locator('h2:target').filter({ hasText: '🚀' }).waitFor();
+  assert.equal(await page.locator('h2:focus').count(), 0);
 }
 
 async function customSite(page, address) {
@@ -1071,6 +1146,7 @@ try {
   console.log('Google Chrome', context.browser()?.version());
   await verifySite(example, async (page, address) => {
     assert.equal(await page.title(), 'Introduction · Astro Hermit');
+    await typography(page);
     assert.equal(await page.locator('.nav-group').count(), 4);
     assert.equal(await page.locator('.tree-title').count(), 0);
     assert.deepEqual(

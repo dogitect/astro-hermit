@@ -1,4 +1,4 @@
-import { fragmentId } from './fragment';
+import { fragmentId, restoringPosition } from './fragment';
 
 const sets = Array.from(document.querySelectorAll<HTMLElement>('.prose .content-tabs'));
 const storageKey = (name: string) =>
@@ -90,7 +90,7 @@ document.addEventListener('hermit:reveal', (e) => {
   const target = e.target;
   if (target instanceof HTMLElement) for (const show of reveal) show?.(target);
 });
-function followHash() {
+function followHash(restore = false) {
   const id = fragmentId(location.hash).replace(/^(code-\d+-L\d+)-L\d+$/, '$1');
   const target = document.getElementById(id);
   if (!target || !(target.closest('.tab-panel') || target.matches('details.notice > div'))) return;
@@ -99,9 +99,9 @@ function followHash() {
   }
   for (const show of reveal) show?.(target);
   const top = target.matches('.tab-panel') ? target.parentElement : target;
-  top?.scrollIntoView({ block: 'start' });
+  if (!restore) top?.scrollIntoView({ block: 'start' });
 }
-window.addEventListener('hashchange', followHash);
-followHash();
+window.addEventListener('hashchange', () => followHash());
+followHash(restoringPosition());
 
 export {};

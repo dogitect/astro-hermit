@@ -1,3 +1,5 @@
+import { restoringPosition } from './fragment';
+
 function selectLines(toggle: HTMLButtonElement) {
   const block = toggle.closest('.code-block');
   if (!block) return;
@@ -33,7 +35,7 @@ function selectLines(toggle: HTMLButtonElement) {
     if (on) message.textContent = 'Choose a first and last line number';
   }
 
-  function follow() {
+  function follow(restore = false) {
     const range = /^#(code-\d+)-L(\d+)-L(\d+)$/.exec(location.hash);
     mode(false);
     if (!range || range[1] !== prefix) return;
@@ -46,12 +48,12 @@ function selectLines(toggle: HTMLButtonElement) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
     }
     toggle.dispatchEvent(new Event('hermit:reveal', { bubbles: true }));
-    lines[first].scrollIntoView({ block: 'center' });
+    if (!restore) lines[first].scrollIntoView({ block: 'center' });
   }
 
   toggle.hidden = false;
-  window.addEventListener('hashchange', follow);
-  follow();
+  window.addEventListener('hashchange', () => follow());
+  follow(restoringPosition());
   toggle.addEventListener('click', () => {
     const on = toggle.ariaPressed !== 'true';
     mode(on);
@@ -90,5 +92,3 @@ function selectLines(toggle: HTMLButtonElement) {
   });
 }
 document.querySelectorAll<HTMLButtonElement>('.prose .code-select').forEach(selectLines);
-
-export {};
