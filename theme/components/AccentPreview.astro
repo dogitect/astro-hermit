@@ -1,0 +1,63 @@
+---
+import { palette, previewAccents } from '../lib/palette.mjs';
+import './accent-preview.css';
+
+interface Props {
+  configured: string;
+}
+
+const { configured } = Astro.props;
+const choices = previewAccents.some(({ value }) => value === configured)
+  ? previewAccents
+  : [...previewAccents, { label: 'Site colour', value: configured }];
+---
+
+<template data-accent-preview>
+  <div role="radiogroup" aria-label="Preview accent" class="flex flex-wrap gap-1.5">
+    {choices.map(({ label, value }) => {
+      const { light, dark } = palette(value);
+      return (
+        <button
+          type="button"
+          role="radio"
+          value={value}
+          aria-checked={value === configured ? 'true' : 'false'}
+          tabindex={value === configured ? 0 : -1}
+          class="group inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line px-2 text-[13px] font-medium text-body hover:border-accent aria-checked:border-accent aria-checked:bg-current-row aria-checked:text-accent max-[1200px]:min-h-11"
+        >
+          <span
+            class="swatch-dot"
+            style={{ color: 'light-dark(' + light[0] + ', ' + dark[0] + ')' }}
+            aria-hidden="true"
+          >
+            <span class="icon icon-check invisible group-aria-checked:visible" />
+          </span>
+          {label}
+        </button>
+      );
+    })}
+  </div>
+  <div class="code-block mt-3">
+    <div class="code-toolbar">
+      <span class="icon icon-file-code" aria-hidden="true"></span>
+      <span class="code-title">_config.yaml</span>
+      <span class="code-language">YAML</span>
+      <button type="button" class="code-copy">
+        <span class="icon icon-copy" aria-hidden="true"></span>
+        <span aria-live="polite">Copy</span>
+      </button>
+    </div>
+    <pre
+      role="region"
+      aria-label="Accent example"
+      tabindex="0"
+    ><code>{'theme:\n  accent: '}<span class="text-accent">'{configured}'</span></code></pre>
+  </div>
+  <button
+    data-reset
+    class="mt-1 min-h-8 text-[13px] font-medium text-accent hover:underline max-[1200px]:min-h-11"
+    type="button"
+  >
+    {configured === 'blue' ? 'Reset to blue' : 'Reset to site colour'}
+  </button>
+</template>

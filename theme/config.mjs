@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import react from '@astrojs/react';
 import tailwind from '@tailwindcss/vite';
 import { checkAssets, parseConfig } from './lib/config.mjs';
 export { readSite } from './lib/config.mjs';
@@ -55,9 +54,6 @@ export default function hermit(options = {}) {
         const bundlePrerender =
           config.output === 'static' && outside && prerender?.resolve?.noExternal === undefined;
         updateConfig({
-          integrations: config.integrations.some((item) => item.name === '@astrojs/react')
-            ? []
-            : [react()],
           markdown: markdown(config.base, config.markdown.processor, {
             publicDir: config.publicDir,
             docsDir: new URL('docs/', config.root),
@@ -73,15 +69,6 @@ export default function hermit(options = {}) {
               __HERMIT_OPTIONS__: JSON.stringify({ ...theme, trailingSlash, redirectPage }),
             },
             plugins: hasTailwind ? [] : [tailwind()],
-            resolve: { dedupe: ['react', 'react-dom'] },
-            optimizeDeps: {
-              include: [
-                '@dogitect/astro-hermit > @base-ui/react/input',
-                '@dogitect/astro-hermit > @base-ui/react/menu',
-                '@dogitect/astro-hermit > @base-ui/react/radio',
-                '@dogitect/astro-hermit > @base-ui/react/radio-group',
-              ],
-            },
             ssr: { noExternal: ['@dogitect/astro-hermit'] },
             ...(bundlePrerender && {
               environments: { prerender: { resolve: { noExternal: true } } },

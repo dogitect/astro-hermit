@@ -82,6 +82,7 @@ async function verifySite(options, run, files) {
     await page.evaluate(() => document.fonts.ready);
     console.log('Checking', address, options.theme?.accent ?? 'default');
     try {
+      assert.equal(await page.locator('astro-island').count(), 0);
       await run(page, address);
       assert.equal(await readFile(join(root, 'astro.config.mjs'), 'utf8'), projectConfig);
       assert.equal(await readFile(join(root, '_config.yaml'), 'utf8'), settings);
@@ -95,7 +96,7 @@ async function verifySite(options, run, files) {
   }
 }
 
-async function accessible(page, checkMenuGuards = false) {
+async function accessible(page) {
   await page.addScriptTag({ path: resolve('node_modules/axe-core/axe.min.js') });
   const violations = await page.evaluate(async () => {
     const report = await window.axe.run(document, {
@@ -106,55 +107,7 @@ async function accessible(page, checkMenuGuards = false) {
       rule.nodes.map((n) => [n.target, n.failureSummary]),
     ]);
   });
-  if (!checkMenuGuards || !violations.length) {
-    assert.deepEqual(violations, []);
-    return;
-  }
-  // ACT 6cfa84, passed example 4. A sentinel must immediately redirect focus.
-  // Verify every reported element in the live menu, including the ones around the portal.
-  assert.deepEqual(
-    violations.map(([id]) => id),
-    ['aria-hidden-focus'],
-  );
-  const popup = page.getByRole('menu', { name: 'Appearance' });
-  const trigger = page.locator('.appearance');
-  async function reopen() {
-    if (await popup.isVisible()) {
-      await page.keyboard.press('Escape');
-      await popup.waitFor({ state: 'hidden' });
-    }
-    await trigger.press('Enter');
-    await page.locator('[role=menuitemradio]:focus, [role=menu]:focus').waitFor();
-  }
-  for (const [[selector]] of violations[0][1]) {
-    await reopen();
-    const guard = page.locator(selector);
-    assert.ok(
-      await guard.evaluate((node) =>
-        node.matches('.appearance-host [data-base-ui-focus-guard]:empty'),
-      ),
-    );
-    await guard.evaluate((node) => node.focus({ preventScroll: true }));
-    await page.waitForFunction(
-      () => {
-        const active = document.activeElement;
-        return (
-          active &&
-          active !== document.body &&
-          !active.closest('[aria-hidden=true], [inert]') &&
-          active.getClientRects().length > 0
-        );
-      },
-      undefined,
-      { timeout: 1000 },
-    );
-  }
-  await reopen();
-  console.log(
-    'Checked focus redirection for',
-    violations[0][1].length,
-    'Base UI sentinels flagged by axe',
-  );
+  assert.deepEqual(violations, []);
 }
 
 async function visitArticles(page, address, width) {
@@ -322,7 +275,7 @@ async function appearance(page, light, dark) {
   assert.equal(await popup.locator('.icon:visible').count(), 1);
   assert.equal(await popup.locator('[aria-checked=true]').innerText(), 'System');
   assert.ok((await popup.boundingBox()).width <= 140);
-  await accessible(page, true);
+  await accessible(page);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Escape');
   await popup.waitFor({ state: 'hidden' });
@@ -430,7 +383,30 @@ async function previewAccentsOnPage(page, address, configured) {
   }
 
   const blue = widget.getByRole('radio', { name: 'Blue', exact: true });
+  const crimson = widget.getByRole('radio', { name: 'Crimson', exact: true });
+  await crimson.click();
   await blue.focus();
+  for (const key of ['Home', 'End', 'Enter']) {
+    await blue.press(key);
+    assert.equal(await crimson.getAttribute('aria-checked'), 'true', key);
+  }
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+    const allowed = await blue.evaluate(
+      (option, key) =>
+        option.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'ArrowLeft',
+            [key]: true,
+            cancelable: true,
+            bubbles: true,
+          }),
+        ),
+      modifier,
+    );
+    assert.ok(allowed, modifier + ' + ArrowLeft should reach the browser');
+  }
+  await blue.press('Space');
+  assert.equal(await blue.getAttribute('aria-checked'), 'true');
   await page.keyboard.press('ArrowRight');
   const focused = widget.locator('[role=radio]:focus');
   assert.equal(await focused.innerText(), 'Indigo');
@@ -649,24 +625,24 @@ async function navigation(page) {
 }
 
 async function delayedSearch(page) {
-  const component = await page
-    .locator('astro-island:has(.search-trigger)')
-    .getAttribute('component-url');
+  const chunk = /\/search\.[^/]+\.js$/;
   const held = Promise.withResolvers();
+  const request = page.waitForRequest(chunk);
   await page.route(
-    new URL(component, page.url()).href,
+    chunk,
     async (route) => {
       await held.promise;
       await route.continue();
     },
     { times: 1 },
   );
-  await page.reload({ waitUntil: 'commit' });
   try {
+    await page.reload({ waitUntil: 'commit' });
+    await request;
     await page.locator('.search-trigger').waitFor();
     assert.ok(
       await page.locator('.search-trigger').isDisabled(),
-      'Search should wait for hydration',
+      'Search should wait for its script',
     );
     assert.ok(await page.locator('article h1').isVisible());
     await page.setViewportSize({ width: 1024, height: 844 });
@@ -682,8 +658,31 @@ async function delayedSearch(page) {
     held.resolve();
   }
   await page.locator('.search-trigger:enabled').waitFor();
-  await page.keyboard.press('/');
-  await page.getByRole('combobox').waitFor();
+  // Closing and reopening during the first download should reuse it and honour the latest query.
+  const index = '**/search.json';
+  const release = Promise.withResolvers();
+  let downloads = 0;
+  const hold = async (route) => {
+    downloads++;
+    await release.promise;
+    await route.continue();
+  };
+  await page.route(index, hold);
+  const input = page.getByRole('combobox');
+  try {
+    await Promise.all([page.waitForRequest(index), page.keyboard.press('/')]);
+    await input.fill('obsolete query');
+    await page.keyboard.press('Escape');
+    await page.locator('.search-trigger').click();
+    assert.equal(await input.inputValue(), '');
+    await input.fill('configuration');
+  } finally {
+    release.resolve();
+  }
+  await page.locator('[role=option][aria-selected=true][href$="/setup/configuration/"]').waitFor();
+  assert.equal(downloads, 1);
+  assert.ok(await input.evaluate((el) => document.activeElement === el));
+  await page.unroute(index, hold);
   await page.keyboard.press('Escape');
 }
 
@@ -755,6 +754,11 @@ async function search(page, address) {
   await page.keyboard.press('/');
   await input.fill('configuration');
   await page.getByRole('option').first().waitFor();
+  await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  assert.ok(
+    await dialog.isVisible(),
+    'Accepting an IME candidate must not follow the active result',
+  );
   await accessible(page);
   assert.equal(
     await page.locator('[role=option][aria-selected=true]').getAttribute('href'),
@@ -763,6 +767,18 @@ async function search(page, address) {
   await page.keyboard.press('Escape');
   assert.ok(await dialog.isHidden());
   assert.ok(await trigger.evaluate((el) => document.activeElement === el));
+  const appearance = page.locator('.appearance');
+  for (const shortcut of ['Control+k', 'Meta+k']) {
+    await appearance.press('Enter');
+    await page.locator('[role=menuitemradio]:focus').waitFor();
+    await page.keyboard.press('/');
+    assert.ok(await dialog.isHidden(), 'Unmodified keys belong to the open menu');
+    await page.keyboard.press(shortcut);
+    await input.waitFor();
+    assert.ok(await page.getByRole('menu').isHidden());
+    await page.keyboard.press('Escape');
+    await page.locator('.appearance:focus').waitFor();
+  }
   await page.keyboard.press('Control+k');
   await input.fill('<b>No results here</b>');
   await page.getByRole('status').filter({ hasText: 'No results' }).waitFor();
@@ -856,6 +872,14 @@ async function responsive(page, address) {
     assert.ok(await appearance.isVisible());
     if (width === 390) {
       await accessible(page);
+      const beforeMenu = await appearance.boundingBox();
+      await appearance.press('Enter');
+      await page.locator('[role=menuitemradio]:focus').waitFor();
+      assert.deepEqual(await appearance.boundingBox(), beforeMenu);
+      await accessible(page);
+      await page.keyboard.press('Escape');
+      await page.locator('#hermit-drawer[open] .appearance:focus').waitFor();
+      assert.ok(await page.getByRole('menu').isHidden());
       await appearance.click();
       const choice = page.getByRole('menuitemradio', { name: 'Dark' });
       await choice.waitFor();
@@ -1018,6 +1042,7 @@ async function bookmarks(page, address) {
   for (const [control, target] of [
     ['.tree-toggle', '.sidebar nav'],
     ['.outline-open', '.page-outline'],
+    ['.search-dialog input', '.search-dialog [role=listbox]'],
   ]) {
     assert.equal(
       await page.locator(control).getAttribute('aria-controls'),
@@ -1045,7 +1070,11 @@ async function bookmarks(page, address) {
   );
   await page.locator('.search-trigger').click();
   await page.getByRole('combobox').fill('Launchpad');
-  await page.getByRole('option').filter({ hasText: '🚀' }).click();
+  const match = page.getByRole('option').filter({ hasText: '🚀' });
+  await match.waitFor();
+  const resultIds = await page.locator('[id]').evaluateAll((nodes) => nodes.map((n) => n.id));
+  assert.equal(resultIds.length, new Set(resultIds).size);
+  await match.click();
   await page.waitForURL(address + 'preview/#' + symbol);
   await page.locator('h2:target').filter({ hasText: '🚀' }).waitFor();
   assert.equal(await page.locator('h2:focus').count(), 0);
@@ -1252,13 +1281,18 @@ try {
     { base: '/', search: false },
     async (page, address) => {
       assert.equal((await page.request.get(address + 'search.json')).status(), 404);
-      assert.equal(await page.locator('astro-island').count(), 1);
+      assert.equal(await page.locator('.appearance').count(), 1);
+      assert.ok(
+        !(await page.evaluate(() =>
+          performance
+            .getEntriesByType('resource')
+            .some((entry) => /\/search\.[^/]+\.js$/.test(entry.name)),
+        )),
+      );
       await page.locator('.appearance:enabled').waitFor();
       assert.equal(
         await page
-          .locator(
-            '.search-trigger,.repository,#hermit-outline,.outline-open,.attribution,.bar astro-island',
-          )
+          .locator('.search-trigger,.repository,#hermit-outline,.outline-open,.attribution')
           .count(),
         0,
       );
@@ -1313,6 +1347,8 @@ try {
         '## Hermit outline',
         '## Hermit main',
         '## Hermit sheet',
+        '## Hermit search results',
+        '## Hermit search results 2 0',
         '## 🚀',
         'Launchpad',
       ].join('\n\n'),

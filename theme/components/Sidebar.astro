@@ -1,6 +1,6 @@
 ---
 import type { Group, DocumentPage } from '../lib/library';
-import Appearance from './Appearance';
+import Appearance from './Appearance.astro';
 import Repository from './Repository.astro';
 
 interface Props {
@@ -35,7 +35,7 @@ const label = 'Documentation';
     <Repository />
   </nav>
   <div class="controls flex items-center justify-between">
-    <Appearance client:load />
+    <Appearance />
     <button
       type="button"
       class="tree-toggle"

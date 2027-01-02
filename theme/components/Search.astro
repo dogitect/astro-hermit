@@ -1,0 +1,61 @@
+---
+import '../styles/search.css';
+
+interface Props {
+  indexUrl: string;
+  listId: string;
+}
+
+const { indexUrl, listId } = Astro.props;
+const label = 'Search documentation';
+---
+
+<button
+  type="button"
+  class="search-trigger"
+  disabled
+  aria-busy="true"
+  aria-label={label + ' ⌘ K'}
+  aria-haspopup="dialog"
+  aria-keyshortcuts="Control+k Meta+k /"
+>
+  <span class="icon icon-search" aria-hidden="true"></span>
+  <span>{label}</span>
+  <kbd>⌘ K</kbd>
+</button>
+<dialog class="search-dialog" closedby="any" aria-label={label} data-index-url={indexUrl}>
+  <div class="search-bar">
+    <span class="icon icon-search" aria-hidden="true"></span>
+    <input
+      role="combobox"
+      aria-label={label}
+      placeholder={label}
+      aria-expanded="false"
+      aria-controls={listId}
+      aria-autocomplete="list"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button type="button" class="search-clear" aria-label="Clear search" hidden>
+      <span class="icon icon-x" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="search-close" aria-keyshortcuts="Escape">
+      <span>
+        Esc<small class="sr-only"> Close search</small>
+      </span>
+      <span>Cancel</span>
+    </button>
+  </div>
+  <div class="search-body" data-empty="true">
+    <p role="status">Loading…</p>
+    <p hidden>Check the spelling or try a shorter term.</p>
+    <button type="button" hidden></button>
+    <div role="listbox" id={listId} aria-label={label} hidden></div>
+  </div>
+  <div class="search-hints">
+    <span>↑ ↓ Navigate</span>
+    <span>↵ Open</span>
+    <span>Esc Close</span>
+    <span>Search all sections</span>
+  </div>
+</dialog>

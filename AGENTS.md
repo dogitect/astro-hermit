@@ -2,13 +2,13 @@
 
 ## Project Overview
 
-Astro Hermit is a reading-first documentation theme and the Markdown site that demonstrates it. Serve the opening article at the root URL. Articles, navigation and outlines must work before React hydrates. Do not add a marketing homepage, a global footer or a separate site toolchain.
+Astro Hermit is a reading-first documentation theme and the Markdown site that demonstrates it. Serve the opening article at the root URL. Articles, navigation and outlines must work without JavaScript. Do not add a marketing homepage, a global footer or a separate site toolchain.
 
 ## Architecture
 
 - The root site consumes `@dogitect/astro-hermit` from the `theme/` Bun workspace. The standalone `starter/` pins the published package. Both sites use the public package entry point and its `/content` export.
 - Authors configure the site in `_config.yaml`. Keep defaults and validation together in `theme/lib/config.mjs`. The site's `astro.config.mjs` connects the integration to Astro, which owns routing, collections, development, builds and preview.
-- `src/content.config.ts` loads articles from `docs/`. The theme renders them with Astro, TypeScript and Tailwind CSS. Limit React to interactive islands. Everything in `public/` ships with the site. Pages serves the static output from `dist/`. The compiled Markdown transforms belong in `theme/dist/`.
+- `src/content.config.ts` loads articles from `docs/`. The theme renders them with Astro, TypeScript and Tailwind CSS. Use Astro markup and native TypeScript for interactive controls. Everything in `public/` ships with the site. Pages serves the static output from `dist/`. The compiled Markdown transforms belong in `theme/dist/`.
 
 ## Development & Verification
 

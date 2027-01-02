@@ -1,6 +1,6 @@
 ---
 import type { MarkdownHeading } from 'astro';
-import Search from './Search';
+import Search from './Search.astro';
 import Identity from './Identity.astro';
 import Sidebar from './Sidebar.astro';
 import Outline from './Outline.astro';
@@ -107,7 +107,9 @@ const styles =
       <div class="bar flex items-center">
         <Identity home={base} />
         <div class="grow"></div>
-        {config.search && <Search client:load indexUrl={base + 'search.json'} />}
+        {config.search && (
+          <Search listId={layoutId('search-results')} indexUrl={base + 'search.json'} />
+        )}
         <Repository />
         {outline.length > 0 && (
           <button
@@ -146,9 +148,15 @@ const styles =
     <script>
       import '../scripts/reader';
       import '../scripts/outline';
+      import '../scripts/appearance';
       import { bindCopy } from '../scripts/code';
       document.querySelectorAll<HTMLButtonElement>('.prose .code-copy[hidden]').forEach(bindCopy);
+      if (document.querySelector('.search-trigger')) void import('../scripts/search');
       const prose = document.querySelector('.prose');
+      if (prose?.querySelector('[data-hermit-accent-preview]'))
+        void import('../scripts/accent-preview');
+      if (prose?.querySelector('[data-hermit-symbol-search]'))
+        void import('../scripts/symbol-search');
       if (prose?.querySelector('.content-tabs, details.notice')) void import('../scripts/tabs');
       if (prose?.querySelector('.code-select')) void import('../scripts/lines');
       if (prose?.querySelector('table[data-sort], img.zoomable')) void import('../scripts/media');

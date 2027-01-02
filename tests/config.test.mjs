@@ -9,6 +9,24 @@ import { gitDate, gitDates, repositoryInfo } from '../theme/lib/metadata.mjs';
 import { contrast, palette, previewAccents } from '../theme/lib/palette.mjs';
 import { routeFor, withBase } from '../theme/lib/paths.mjs';
 
+test('the site, packaged reader and starter do not require React', () => {
+  const removed = [
+    'react',
+    'react-dom',
+    '@astrojs/react',
+    '@base-ui/react',
+    '@types/react',
+    '@types/react-dom',
+  ];
+  for (const file of ['package.json', 'theme/package.json', 'starter/package.json']) {
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    for (const field of ['dependencies', 'devDependencies', 'peerDependencies']) {
+      for (const name of removed)
+        assert.equal(manifest[field]?.[name], undefined, file + ' still requires ' + name);
+    }
+  }
+});
+
 test('one validated YAML document supplies the defaults and the native Astro integration', () => {
   const defaults = {
     site_name: 'Documentation',

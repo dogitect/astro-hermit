@@ -17,7 +17,7 @@ The documentation site lives at the repository root. Its package is marked `priv
 
 Authors edit [`_config.yaml`](/setup/configuration/). Both sites import `hermit` and `readSite` from the package in `astro.config.mjs`. The `yaml` parser reads the document and Zod checks its fields in `theme/lib/config.mjs`. A validation error identifies the setting to correct.
 
-Astro takes the site address, base path and redirects. The integration in `theme/config.mjs` registers the routes, Markdown processor, React integration and Tailwind CSS plugin. It also tells Astro to watch the YAML file during development. Keep defaults and validation together so the example site and the starter behave alike.
+Astro takes the site address, base path and redirects. The integration in `theme/config.mjs` registers the routes, Markdown processor and Tailwind CSS plugin. It also tells Astro to watch the YAML file during development. Keep defaults and validation together so the example site and the starter behave alike.
 
 ### Content and routes
 
@@ -33,10 +33,10 @@ Shiki prepares code tokens for both colour schemes. When an article needs them, 
 
 ### Rendering and interaction
 
-`Reader.astro` assembles the header, navigation, article and outline. The outline uses the heading IDs from Astro’s Markdown renderer. The browser can display the article and follow its links before any React code runs.
+`Reader.astro` assembles the header, navigation, article and outline. The outline uses the heading IDs from Astro’s Markdown renderer. The browser can display the article and follow its links without JavaScript.
 
-- **React and TypeScript** power the interactive parts of the reader. Astro hydrates the appearance menu and, when enabled, search. The accent preview and symbol finder load only on pages that include them.
-- **Base UI** supplies the menu, radio controls and symbol search input through `@base-ui/react`. The local menu in `theme/components/ui/dropdown-menu.tsx` adapts [shadcn/ui’s Base UI dropdown](https://ui.shadcn.com/docs/components/base/dropdown-menu). Site search uses a native `<dialog>` controlled by React.
+- **Astro components** provide the HTML for reader controls. Native TypeScript enables the controls once their event handlers are ready. Search uses a native `<dialog>` and downloads the index on first use. Opening the appearance menu loads its keyboard and pointer handlers.
+- **Article examples** load the accent preview and symbol finder only on pages that include their Markdown placeholders. Their scripts insert the controls at those positions.
 - **Tailwind CSS** runs through `@tailwindcss/vite`. Utilities in the components share the colour variables in `theme/styles/base.css` with the reader and article styles. `theme/lib/palette.mjs` derives the light and dark accent colours from one setting.
 - **Browser scripts** in `theme/scripts/` track the current heading, position notes and handle actions such as copying code. For a note that opens in the wrong place, check `hints.ts` and the annotation rules in `theme/styles/content.css`.
 
@@ -138,7 +138,7 @@ node tests/starter-browser.mjs
 node tests/upgrade.mjs
 ```
 
-The package manifest in `theme/package.json` defines the two typed exports, runtime dependencies and files to include. The starter installs the peers directly so the site can resolve the renderer even with isolated dependencies. Keep its pins within the declared ranges for Astro (`^7.5.3`), `@astrojs/react` (`^7.1.11`), `react` and `react-dom` (both `^19.3.1`).
+The package manifest in `theme/package.json` defines the two typed exports, runtime dependencies and files to include. Astro is the only peer dependency for the reader in this checkout. Keep the starter’s Astro pin within `^7.5.3`. The archive test replaces the published theme pin with the local package, so it exercises the reader under development. When testing an older release, follow that release’s dependency requirements.
 
 Check the archive for the Markdown processor, layouts, routes, components, styles, icons, licences and notices. Exclude the example site, tests, starter and private configuration.
 

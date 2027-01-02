@@ -1,0 +1,42 @@
+---
+const modes = ['Light', 'Dark', 'System'];
+---
+
+<div class="appearance-host relative">
+  <button type="button" class="appearance" aria-haspopup="menu" aria-expanded="false" disabled>
+    <span class="icon icon-sun" aria-hidden="true"></span>
+    <span class="icon icon-moon" aria-hidden="true"></span>
+    {modes.map((label) => (
+      <span data-label={label.toLowerCase()}>{label}</span>
+    ))}
+  </button>
+  <!-- Keep the menu with its trigger when the sidebar moves into the modal drawer. -->
+  <div
+    role="menu"
+    aria-label="Appearance"
+    tabindex="-1"
+    hidden
+    data-slot="dropdown-menu-content"
+    class="absolute bottom-[calc(100%+23px)] left-0 isolate z-50 max-h-[calc(100dvh-var(--tools)-24px)] w-32 overflow-y-auto rounded-lg border border-line bg-page p-1 text-[13px] leading-5 text-body shadow-sm outline-hidden max-[1200px]:w-40 max-[1200px]:text-sm"
+  >
+    {modes.map((label) => (
+      <button
+        type="button"
+        role="menuitemradio"
+        value={label.toLowerCase()}
+        aria-checked={label === 'System'}
+        tabindex="-1"
+        data-slot="dropdown-menu-radio-item"
+        class="group flex min-h-[30px] w-full cursor-default! items-center justify-between gap-2 rounded-sm px-2 outline-hidden select-none focus:bg-wash focus:text-accent max-[1200px]:min-h-11 max-[1200px]:px-3"
+      >
+        {label}
+        <span
+          data-slot="dropdown-menu-radio-item-indicator"
+          class="pointer-events-none hidden items-center text-accent group-aria-checked:flex"
+        >
+          <span class="icon icon-check text-sm" aria-hidden="true"></span>
+        </span>
+      </button>
+    ))}
+  </div>
+</div>

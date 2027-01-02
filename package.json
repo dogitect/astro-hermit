@@ -23,18 +23,13 @@
   "dependencies": {
     "@dogitect/astro-hermit": "workspace:*",
     "astro": "7.5.3",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "yaml": "^2.9.1",
-    "@astrojs/react": "7.1.11"
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/hast": "^3.0.4",
     "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.5",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
     "axe-core": "^4.14.1",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",

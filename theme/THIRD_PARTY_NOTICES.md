@@ -20,18 +20,13 @@ When distributing the generated site, keep the accompanying `third-party-notices
 
 ## Interface components and runtime
 
-The appearance menu adapts the [Base UI dropdown menu](https://ui.shadcn.com/docs/components/base/dropdown-menu) from shadcn/ui. The following MIT notice also applies to the listed runtime libraries.
+The appearance menu retains styling adapted from the [Base UI dropdown menu](https://ui.shadcn.com/docs/components/base/dropdown-menu) from shadcn/ui. The following MIT notice applies to the listed projects.
 
 MIT License
 
-- Astro and @astrojs/react — Copyright (c) 2021 Fred K. Schott
+- Astro — Copyright (c) 2021 Fred K. Schott
 - Tailwind CSS — Copyright (c) Tailwind Labs, Inc.
 - shadcn/ui — Copyright (c) 2023 shadcn
-- Base UI React and utilities — Copyright (c) 2019 Material-UI SAS
-- Floating UI — Copyright (c) 2021-present Floating UI contributors
-- React, React DOM, Scheduler and use-sync-external-store — Copyright (c) Meta Platforms, Inc. and affiliates.
-- Babel runtime — Copyright (c) 2014-present Sebastian McKenzie and other contributors
-- Reselect — Copyright (c) 2015-2018 Reselect Contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

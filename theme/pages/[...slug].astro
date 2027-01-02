@@ -2,8 +2,8 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import { nameToEmoji } from 'gemoji';
-import SymbolSearch from '../components/SymbolSearch';
-import AccentPreview from '../components/AccentPreview';
+import SymbolSearch from '../components/SymbolSearch.astro';
+import AccentPreview from '../components/AccentPreview.astro';
 import Reader from '../components/Reader.astro';
 import ArticleEnd from '../components/ArticleEnd.astro';
 import { config, library } from '../lib/library';
@@ -55,8 +55,8 @@ const showSymbols = current.entry.rendered?.html?.includes('<div data-hermit-sym
     <div class="prose">
       <Content />
     </div>
-    {current.hasAccentPreview && <AccentPreview configured={config.theme.accent} client:load />}
-    {showSymbols && <SymbolSearch emojis={nameToEmoji} client:load />}
+    {current.hasAccentPreview && <AccentPreview configured={config.theme.accent} />}
+    {showSymbols && <SymbolSearch emojis={nameToEmoji} />}
     <ArticleEnd {current} {pages} {date} />
   </article>
 </Reader>

@@ -1,0 +1,29 @@
+---
+interface Props {
+  emojis: Record<string, string>;
+}
+
+const { emojis } = Astro.props;
+---
+
+<template data-symbol-search>
+  <label class="flex items-center gap-2 rounded-md border border-line bg-page px-3 focus-within:outline-2 focus-within:outline-accent focus-within:outline-offset-2">
+    <span class="icon icon-search text-muted" aria-hidden="true"></span>
+    <input
+      type="search"
+      aria-label="Find an icon or emoji"
+      placeholder="Find an icon or emoji"
+      class="focus-visible:outline-none! min-h-9 min-w-0 grow text-sm text-ink placeholder:text-muted max-[900px]:min-h-11"
+    />
+  </label>
+  <div role="status" class="text-sm text-muted empty:hidden mt-2"></div>
+  <div data-results class="mt-2 flex flex-wrap gap-2 empty:hidden"></div>
+  <button
+    type="button"
+    class="flex max-w-full items-center gap-2 rounded-md border border-line px-2 text-sm min-h-8 text-body hover:text-accent hover:border-accent max-[900px]:min-h-11"
+  >
+    <span aria-hidden="true"></span>
+    <span class="select-text font-(family-name:--mono) text-[13px]"></span>
+  </button>
+  <template data-emojis>{JSON.stringify(emojis)}</template>
+</template>
