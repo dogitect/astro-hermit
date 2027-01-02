@@ -9,7 +9,7 @@ The tag in the command selects a starter that pins the matching version of `@dog
 Install [Node.js](https://nodejs.org/en/download) 22.23.4 or later and [Bun](https://bun.sh/docs/installation) 1.5.0. Run these commands from a folder with no existing `handbook/`.
 
 ```sh
-bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-beta.1 --yes --no-git --no-ai
+bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-beta.2 --yes --no-git --no-ai
 cd handbook
 bun run dev
 ```

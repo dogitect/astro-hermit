@@ -21,7 +21,7 @@ bun --version
 Choose a folder with no existing `handbook/`. Use a trusted template, as installing dependencies can run scripts.
 
 ```sh
-bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-beta.1 --yes --no-git --no-ai
+bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-beta.2 --yes --no-git --no-ai
 cd handbook
 bun run dev
 ```
@@ -39,6 +39,8 @@ Keep [your site files](/setup/organising-your-files/) and `bun.lock` together in
 ## Upgrade an existing site
 
 If your site came from the Alpha.1 source template, start with the [migration guide](/setup/migration-guide/). For a site already using the package, keep working in the same project.
+
+From Beta.2, Hermit uses native TypeScript for its controls and no longer registers React. If your own components use React, keep their dependencies, import `react` from `@astrojs/react` and include `react()` once in the `integrations` array in `astro.config.mjs`. If you only use the reader, no configuration change is needed.
 
 ### Upgrade safely
 

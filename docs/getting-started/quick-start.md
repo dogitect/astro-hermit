@@ -12,7 +12,7 @@ The command uses a tagged starter so everyone on your team starts with the same 
 Choose a folder with no existing `handbook/` and run the [Astro project creator](https://docs.astro.build/en/install-and-setup/).
 
 ```sh
-bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-beta.1 --yes --no-git --no-ai
+bun create astro@latest handbook --template dogitect/astro-hermit/starter#v0.1.0-beta.2 --yes --no-git --no-ai
 cd handbook
 bun run dev
 ```

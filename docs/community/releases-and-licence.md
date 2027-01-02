@@ -27,6 +27,12 @@ If the second command prints nothing, use the commit identifier when [reporting 
 
 ## Version notes
 
+### 0.1.0-beta.2 · lighter reader
+
+The reader now loads less JavaScript. Search opens the relevant tab or collapsed notice, and reloading an article keeps your reading position. Set [`check_links: true`](/setup/configuration/#check_links) to check local links, images and section bookmarks at the end of a static build.
+
+You can [upgrade in place](/setup/installation/#upgrade-an-existing-site). If your site has its own React components, register `@astrojs/react` in your Astro configuration. Hermit no longer registers it for you.
+
 ### 0.1.0-beta.1 · first beta
 
 Search now finds text at the end of long sections and takes you to the right tab. The article outline stays accessible at tablet widths. If scripts fail to load, you can still follow the navigation and section links.

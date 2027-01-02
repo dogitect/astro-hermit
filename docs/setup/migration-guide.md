@@ -40,12 +40,12 @@ If your site relies on a modified component or Markdown transform, pause until y
 
 ## Switch the imports
 
-Check the target [release notes](/community/releases-and-licence/#version-notes). Beta.1 expects Node.js 22.23.4 or later, Astro `^7.5.3`, `@astrojs/react` at `^7.1.11` and both `react` and `react-dom` at `^19.3.1`. Alpha.1 already lists these dependencies. Check the versions in your lockfile before installing. Review any required Astro upgrade separately.
+Check the target [release notes](/community/releases-and-licence/#version-notes). Beta.2 requires Node.js 22.23.4 or later and Astro `^7.5.3`. Check your lockfile and review any required Astro upgrade separately. Hermit no longer registers the React integration. If your own components use React, keep their dependencies and add `react()` from `@astrojs/react` to your Astro integrations unless it is already there.
 
 Install the exact version in your migration branch or copy. Keep the existing dependency overrides and any dependencies used by your own code.
 
 ```sh
-bun add @dogitect/astro-hermit@0.1.0-beta.1 --exact
+bun add @dogitect/astro-hermit@0.1.0-beta.2 --exact
 ```
 
 In `astro.config.mjs`, replace only the import from `./theme/config.mjs`.
@@ -64,7 +64,7 @@ Keep the collection loader, redirect page, site URL, base path and other Astro o
 
 ### Preserve a custom style sheet
 
-Skip this step for an unmodified theme. If you imported your own CSS from the old theme, keep those rules in a site-owned file such as `src/team.css`. For Beta.1, you can include it at build time through Astro’s `vite` option. Add this property inside `defineConfig`, alongside `integrations`. If you already have a `vite` block, merge the plugin into its list.
+Skip this step for an unmodified theme. If you imported your own CSS from the old theme, keep those rules in a site-owned file such as `src/team.css`. For Beta.2, you can include it at build time through Astro’s `vite` option. Add this property inside `defineConfig`, alongside `integrations`. If you already have a `vite` block, merge the plugin into its list.
 
 ```text title="astro.config.mjs"
 vite: {
